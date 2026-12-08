@@ -1,0 +1,125 @@
+:host {
+  display: block;
+}
+
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.profile-head h1 {
+  font-size: 1.75rem;
+}
+
+.profile-head p {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+}
+
+.member-card {
+  padding: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.member-avatar {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.member-avatar.is-active {
+  background: var(--surface-ink);
+  color: var(--on-ink);
+}
+
+.member-copy {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.member-copy h2 {
+  font-size: 1.25rem;
+}
+
+.member-copy p {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.account-tile {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.account-tile:hover {
+  border-color: var(--ink);
+}
+
+.tile-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  margin-bottom: 0.35rem;
+}
+
+.tile-meta {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.account-tile strong {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.tile-cta {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 780px) {
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+}

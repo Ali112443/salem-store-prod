@@ -1,0 +1,34 @@
+# Prevent local secrets, backups, test harnesses, and local runtime config
+# from ever being uploaded during `vercel` CLI deployments.
+# (`public/config/store.config.json` is generated fresh during `prebuild` from Vercel env vars.)
+
+.git
+.github
+.angular
+.vscode
+node_modules
+dist
+
+.env
+.env.*
+**/.env
+**/.env.*
+public/config/store.config.json
+**/.session-cache.json
+
+backups/
+design/
+docs/
+load-tests/
+supabase/
+tests/
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.zip
+*.bak
+*.dump
+*.sql.gz

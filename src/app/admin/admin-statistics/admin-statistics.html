@@ -1,0 +1,702 @@
+<section class="container stats-page">
+  <!-- Admin Navigation + Title + (i) Definitions Popover -->
+  <header class="stats-header">
+    <div>
+      <nav class="admin-tabs" aria-label="Admin sections">
+        <a routerLink="/admin" [queryParams]="{}" class="admin-tab">Products</a>
+        <a routerLink="/admin" [queryParams]="{ tab: 'bundles' }" class="admin-tab">Bundles</a>
+        <a routerLink="/admin/statistics" class="admin-tab is-active" aria-current="page">Statistics</a>
+        <a routerLink="/orders" class="admin-tab">Orders</a>
+        <a routerLink="/admin/settings" class="admin-tab">Settings</a>
+      </nav>
+
+      <div class="title-row">
+        <h1>Statistics</h1>
+
+        <div class="info-anchor" (click)="$event.stopPropagation()">
+          <button
+            #infoButton
+            type="button"
+            class="ui-icon-btn info-btn"
+            aria-label="How statistics are calculated"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="infoOpen()"
+            aria-controls="stats-definitions-popover"
+            (click)="toggleInfo($event)"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </button>
+
+          @if (infoOpen()) {
+            <div
+              id="stats-definitions-popover"
+              class="ui-card info-popover"
+              role="dialog"
+              aria-label="Metric definitions"
+            >
+              <div class="popover-head">
+                <strong>Metric definitions</strong>
+                <button
+                  #infoClose
+                  type="button"
+                  class="ui-icon-btn popover-close"
+                  aria-label="Close metric definitions"
+                  (click)="closeInfo()"
+                >
+                  &times;
+                </button>
+              </div>
+              <ul class="popover-list">
+                <li><strong>Revenue:</strong> Sum of order totals for all non-cancelled orders in the selected period. Order totals include shipping fees.</li>
+                <li><strong>Delivered revenue:</strong> Sum of order totals for orders marked Delivered only.</li>
+                <li><strong>Previous period:</strong> The equal-length calendar span immediately preceding the selected range.</li>
+                <li><strong>Time zone:</strong> All date boundaries, presets, and daily buckets use Africa/Cairo local time.</li>
+              </ul>
+            </div>
+          }
+        </div>
+
+        @if (isUpdating()) {
+          <span class="ui-badge is-muted updating-pill" role="status" aria-live="polite">
+            <span class="ui-badge-dot"></span>
+            Updating…
+          </span>
+        }
+      </div>
+
+      @if (rangeLabel()) {
+        <p class="range-caption">
+          {{ rangeLabel() }}
+          @if (previousRangeLabel()) {
+            <span>&middot; vs {{ previousRangeLabel() }}</span>
+          }
+        </p>
+      }
+    </div>
+  </header>
+
+  <!-- Compact One-Line Preset Chips + Custom Range Picker -->
+  <div class="controls-bar" role="region" aria-label="Date range controls">
+    <div class="preset-scroll" role="group" aria-label="Date range presets">
+      @for (item of presets; track item.value) {
+        <button
+          type="button"
+          class="preset-chip"
+          [class.is-active]="preset() === item.value"
+          [attr.aria-pressed]="preset() === item.value"
+          (click)="selectPreset(item.value)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+
+    @if (preset() === 'custom') {
+      <div class="custom-picker">
+        <input
+          class="ui-input date-input"
+          type="date"
+          aria-label="Start date (Africa/Cairo)"
+          [value]="customFrom()"
+          (input)="customFrom.set($any($event.target).value)"
+        />
+        <span class="date-sep" aria-hidden="true">&ndash;</span>
+        <input
+          class="ui-input date-input"
+          type="date"
+          aria-label="End date inclusive (Africa/Cairo)"
+          [value]="customTo()"
+          (input)="customTo.set($any($event.target).value)"
+        />
+        <button
+          type="button"
+          class="ui-btn ui-btn-primary ui-btn-sm"
+          [disabled]="loading()"
+          (click)="applyCustomRange()"
+        >
+          Apply
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Error Banner with Retry -->
+  @if (error()) {
+    <div class="ui-state-box is-error error-banner" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="loadStatistics()">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Initial Loading Skeletons -->
+  @if (loading() && !stats()) {
+    <div class="skeleton-wrap" aria-busy="true" aria-label="Loading statistics">
+      <div class="ui-skeleton skel-hero"></div>
+      <div class="kpi-strip">
+        @for (k of [1, 2, 3, 4, 5, 6]; track k) {
+          <div class="ui-skeleton skel-kpi"></div>
+        }
+      </div>
+      <div class="charts-grid">
+        @for (c of skeletonCards; track c) {
+          <div class="ui-skeleton skel-chart"></div>
+        }
+      </div>
+    </div>
+  } @else if (stats(); as data) {
+    <div class="dashboard-content" [class.is-updating]="isUpdating()">
+      <!-- Dark Ink Hero Card (Nu.Finance layout language, site accent, Revenue label) -->
+      @if (hero(); as h) {
+        <section class="ui-card-ink hero-card" aria-label="Revenue overview">
+          <div class="hero-main">
+            <div class="hero-copy">
+              <span class="hero-eyebrow">Revenue</span>
+              <strong class="hero-amount">{{ h.revenue }}</strong>
+              <div class="hero-meta">
+                <span
+                  class="delta-chip"
+                  [class.is-pos]="h.tone === 'positive'"
+                  [class.is-neg]="h.tone === 'negative'"
+                >
+                  @if (h.arrow) { <span aria-hidden="true">{{ h.arrow }}</span> }
+                  {{ h.changeText }}
+                </span>
+                <span class="hero-prev">Previous: {{ h.previous }}</span>
+              </div>
+              <small class="hero-note">Non-cancelled orders (includes shipping) &middot; Delivered: {{ h.delivered }}</small>
+            </div>
+
+            @if (h.spark && hasOrders()) {
+              <div class="hero-spark-box">
+                <svg
+                  class="hero-spark"
+                  viewBox="0 0 100 32"
+                  preserveAspectRatio="none"
+                  role="img"
+                  [attr.aria-label]="'Daily revenue trend over ' + rangeLabel()"
+                >
+                  <path [attr.d]="h.sparkArea" class="hero-spark-area" />
+                  <path [attr.d]="h.spark" class="hero-spark-line" vector-effect="non-scaling-stroke" />
+                </svg>
+                <span class="spark-caption">Daily revenue trend</span>
+              </div>
+            }
+          </div>
+
+          <!-- KPI Tiles Row -->
+          <div class="kpi-strip" aria-label="Key metrics">
+            @for (tile of kpiTiles(); track tile.key) {
+              <article class="kpi-tile">
+                <div class="kpi-top">
+                  <span class="kpi-label">{{ tile.label }}</span>
+                  <span
+                    class="kpi-delta"
+                    [class.is-pos]="tile.tone === 'positive'"
+                    [class.is-neg]="tile.tone === 'negative'"
+                  >
+                    @if (tile.arrow) { <span aria-hidden="true">{{ tile.arrow }}</span> }
+                    {{ tile.changeText }}
+                  </span>
+                </div>
+                <div class="kpi-bottom">
+                  <div>
+                    <strong class="kpi-val">{{ tile.value }}</strong>
+                    <small class="kpi-prev">Prev: {{ tile.previous }}</small>
+                  </div>
+                  @if (tile.spark && hasOrders()) {
+                    <svg
+                      class="tile-spark"
+                      viewBox="0 0 100 32"
+                      preserveAspectRatio="none"
+                      role="img"
+                      [attr.aria-label]="tile.sparkHint"
+                    >
+                      <path [attr.d]="tile.spark" vector-effect="non-scaling-stroke" />
+                    </svg>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Friendly Empty State when 0 orders in range (charts hidden per spec) -->
+      @if (!hasOrders()) {
+        <section class="ui-card empty-range-card" role="status">
+          <div class="empty-chart-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <h2>No orders in this date range</h2>
+          <p>Select another preset above (such as Last 30 days or Last month) to explore store activity.</p>
+        </section>
+      } @else {
+        <!-- 2-Column Responsive Charts Grid -->
+        <div class="charts-grid">
+          <!-- 4a. Daily Revenue Bar Chart -->
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Daily Revenue</h2>
+                <p>Current vs previous period aligned by day</p>
+              </div>
+              <ng-container *ngTemplateOutlet="seriesLegendTpl" />
+            </div>
+
+            <ng-container
+              *ngTemplateOutlet="
+                barChartTpl;
+                context: {
+                  id: 'daily',
+                  chart: dailyChart(),
+                  title: 'Daily revenue comparison',
+                  isMoney: true
+                }
+              "
+            />
+          </article>
+
+          <!-- 4b. Cumulative Revenue Line Chart -->
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Cumulative Revenue</h2>
+                <p>Running revenue pace across the period</p>
+              </div>
+              <ng-container *ngTemplateOutlet="seriesLegendTpl" />
+            </div>
+
+            <ng-container
+              *ngTemplateOutlet="
+                lineChartTpl;
+                context: {
+                  id: 'cumulative',
+                  chart: cumulativeChart(),
+                  title: 'Cumulative revenue comparison',
+                  isMoney: true
+                }
+              "
+            />
+          </article>
+
+          <!-- 4c. Orders Per Day Line/Area Chart -->
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Orders per Day</h2>
+                <p>Daily non-cancelled order volume</p>
+              </div>
+              <ng-container *ngTemplateOutlet="seriesLegendTpl" />
+            </div>
+
+            <ng-container
+              *ngTemplateOutlet="
+                lineChartTpl;
+                context: {
+                  id: 'orders',
+                  chart: ordersChart(),
+                  title: 'Daily non-cancelled orders',
+                  isMoney: false
+                }
+              "
+            />
+          </article>
+
+          <!-- 4d. Revenue by Weekday (Sun-Sat) -->
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Revenue by Weekday</h2>
+                <p>Aggregated by Africa/Cairo day of week</p>
+              </div>
+              <ng-container *ngTemplateOutlet="seriesLegendTpl" />
+            </div>
+
+            <ng-container
+              *ngTemplateOutlet="
+                barChartTpl;
+                context: {
+                  id: 'weekday',
+                  chart: weekdayChart(),
+                  title: 'Revenue by weekday Sunday through Saturday',
+                  isMoney: true
+                }
+              "
+            />
+          </article>
+
+          <!-- 4e. Orders by Status Donut + Legend Pills -->
+          @let donut = statusDonut();
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Orders by Status</h2>
+                <p>Share of all {{ formatCount(donut.total) }} orders in period</p>
+              </div>
+            </div>
+
+            <div class="donut-layout">
+              <div class="donut-wrap">
+                <svg
+                  class="donut-svg"
+                  viewBox="0 0 120 120"
+                  role="img"
+                  [attr.aria-label]="'Orders by status: ' + donut.summary"
+                >
+                  <circle cx="60" cy="60" r="46" class="donut-track" />
+                  @for (seg of donut.segments; track seg.status) {
+                    @if (seg.count > 0) {
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="46"
+                        class="donut-seg"
+                        [style.stroke]="seg.color"
+                        [attr.stroke-dasharray]="seg.dasharray"
+                        [attr.stroke-dashoffset]="seg.offset"
+                      >
+                        <title>{{ seg.status }}: {{ seg.count }} ({{ seg.pct }}%)</title>
+                      </circle>
+                    }
+                  }
+                </svg>
+                <div class="donut-center" aria-hidden="true">
+                  <strong>{{ formatCount(donut.total) }}</strong>
+                  <small>Orders</small>
+                </div>
+              </div>
+
+              <div class="donut-pills">
+                @for (seg of donut.segments; track seg.status) {
+                  <div class="status-pill">
+                    <span class="pill-dot" [style.background]="seg.color" aria-hidden="true"></span>
+                    <span class="pill-name">{{ seg.status }}</span>
+                    <strong class="pill-val">{{ formatCount(seg.count) }}</strong>
+                    <span class="pill-pct">{{ seg.pct }}%</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <table class="sr-only">
+              <caption>Orders by status</caption>
+              <thead><tr><th>Status</th><th>Current</th><th>Share</th><th>Previous</th></tr></thead>
+              <tbody>
+                @for (seg of donut.segments; track seg.status) {
+                  <tr><td>{{ seg.status }}</td><td>{{ seg.count }}</td><td>{{ seg.pct }}%</td><td>{{ seg.prev }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </article>
+
+          <!-- 4f. Delivered Revenue Share Stacked Bar -->
+          @let share = deliveredShare();
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Delivered Revenue Share</h2>
+                <p>Fulfilled share of non-cancelled revenue</p>
+              </div>
+            </div>
+
+            <div class="share-body">
+              <div class="share-headline">
+                <strong>{{ share.pct }}%</strong>
+                <span>
+                  delivered
+                  @if (share.prevPct !== null) {
+                    <small>(previous: {{ share.prevPct }}%)</small>
+                  }
+                </span>
+              </div>
+
+              <div
+                class="stacked-meter"
+                role="img"
+                [attr.aria-label]="share.pct + '% delivered (' + formatMoney(share.delivered) + ' of ' + formatMoney(share.revenue) + ')'"
+              >
+                <div class="meter-delivered" [style.width.%]="share.pct"></div>
+              </div>
+
+              <div class="share-breakdown">
+                <div class="share-item">
+                  <span class="pill-dot is-cur" aria-hidden="true"></span>
+                  <div>
+                    <small>Delivered</small>
+                    <strong>{{ formatMoney(share.delivered) }}</strong>
+                  </div>
+                </div>
+                <div class="share-item">
+                  <span class="pill-dot is-prev" aria-hidden="true"></span>
+                  <div>
+                    <small>Processing &amp; Shipped</small>
+                    <strong>{{ formatMoney(share.pending) }}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <table class="sr-only">
+              <caption>Delivered vs in-progress revenue</caption>
+              <thead><tr><th>Segment</th><th>Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Delivered</td><td>{{ formatMoney(share.delivered) }}</td></tr>
+                <tr><td>Processing &amp; Shipped</td><td>{{ formatMoney(share.pending) }}</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- 4g. Top Products Horizontal Bar Chart -->
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Top Products</h2>
+                <p>Top 10 by line revenue &amp; units sold</p>
+              </div>
+            </div>
+
+            @if (topProducts().length === 0) {
+              <p class="panel-empty">No product line items recorded in this range.</p>
+            } @else {
+              <div class="hbar-list" role="img" [attr.aria-label]="'Top ' + topProducts().length + ' products by line revenue'">
+                @for (prod of topProducts(); track prod.id) {
+                  <div class="hbar-row" [attr.title]="prod.name + ' — ' + formatMoney(prod.revenue) + ' (' + prod.units + ' units)'">
+                    <div class="hbar-meta">
+                      <span class="hbar-name">{{ prod.name }}</span>
+                      <span class="hbar-nums">
+                        <strong>{{ formatMoney(prod.revenue) }}</strong>
+                        <small>{{ formatCount(prod.units) }} u</small>
+                      </span>
+                    </div>
+                    <div class="hbar-track">
+                      <div class="hbar-fill" [style.width.%]="prod.revPct"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <table class="sr-only">
+                <caption>Top products by revenue</caption>
+                <thead><tr><th>Product</th><th>Units</th><th>Line revenue</th></tr></thead>
+                <tbody>
+                  @for (prod of topProducts(); track prod.id) {
+                    <tr><td>{{ prod.name }}</td><td>{{ prod.units }}</td><td>{{ formatMoney(prod.revenue) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </article>
+
+          <!-- 4h. Low-Stock Compact List with Stock Bars & Deep Link -->
+          <article class="ui-card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Low-Stock Package Sizes</h2>
+                <p>Active scoop sizes at or below threshold ({{ lowStock().length }})</p>
+              </div>
+              <a routerLink="/admin" class="ui-link card-link">All supplements</a>
+            </div>
+
+            @if (lowStock().length === 0) {
+              <p class="panel-empty">All active package sizes are above their alert threshold.</p>
+            } @else {
+              <div class="low-list">
+                @for (item of lowStock(); track item.id) {
+                  <a
+                    [routerLink]="['/admin']"
+                    [queryParams]="{ product: item.product_id }"
+                    class="low-row"
+                  >
+                    <div class="low-top">
+                      <span class="low-name" [attr.title]="item.product_name + ' (' + formatScoopSize(item.size) + ')'">
+                        <strong>{{ item.product_name }}</strong>
+                        <small>{{ formatScoopSize(item.size) }}</small>
+                      </span>
+                      <span class="ui-badge" [class.is-negative]="item.stock === 0" [class.is-alert]="item.stock > 0">
+                        <span class="ui-badge-dot"></span>
+                        {{ item.stock }} / {{ item.threshold }}
+                      </span>
+                    </div>
+                    <div class="low-track" aria-hidden="true">
+                      <div
+                        class="low-fill"
+                        [class.is-zero]="item.stock === 0"
+                        [style.width.%]="item.stock === 0 ? 100 : item.pct"
+                      ></div>
+                    </div>
+                  </a>
+                }
+              </div>
+            }
+          </article>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- Reusable Series Legend -->
+<ng-template #seriesLegendTpl>
+  <div class="chart-legend" aria-hidden="true">
+    <span><i class="pill-dot is-cur"></i>Current</span>
+    <span><i class="pill-dot is-prev"></i>Previous</span>
+  </div>
+</ng-template>
+
+<!-- Reusable Bar Chart Template (4a Daily Revenue & 4d Weekday Revenue) -->
+<ng-template #barChartTpl let-id="id" let-chart="chart" let-title="title" let-isMoney="isMoney">
+  <div class="plot-shell" (mouseleave)="clearHover()">
+    <div class="y-axis" aria-hidden="true">
+      @for (t of chart.ticks; track t.pct) {
+        <span [style.bottom.%]="t.pct">{{ t.label }}</span>
+      }
+    </div>
+
+    <div class="plot-area">
+      @if (hoverFor(id); as hi) {}
+      @if (hover()?.chart === id) {
+        @let pt = chart.points[hover()!.i];
+        @if (pt) {
+          <div class="chart-tooltip" [style.inset-inline-start.%]="pt.centerPct">
+            <strong>{{ pt.label }}</strong>
+            <span>Current: {{ fmt(pt.cur, isMoney) }}</span>
+            <small>Prev ({{ pt.prevLabel }}): {{ fmt(pt.prev, isMoney) }}</small>
+          </div>
+        }
+      }
+
+      <svg
+        class="plot-svg"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        role="img"
+        [attr.aria-label]="title + '. ' + chart.summary"
+      >
+        @for (t of chart.ticks; track t.pct) {
+          <line x1="0" [attr.y1]="100 - t.pct" x2="100" [attr.y2]="100 - t.pct" class="grid-line" vector-effect="non-scaling-stroke" />
+        }
+        @for (b of chart.prevBars; track $index) {
+          <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" class="bar-prev" />
+        }
+        @for (b of chart.curBars; track $index) {
+          <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" class="bar-cur" />
+        }
+        @for (pt of chart.points; track pt.i) {
+          <rect
+            [attr.x]="(pt.i / chart.n) * 100"
+            y="0"
+            [attr.width]="100 / chart.n"
+            height="100"
+            class="hit-col"
+            tabindex="0"
+            [attr.aria-label]="pt.label + ': current ' + fmt(pt.cur, isMoney) + ', previous ' + fmt(pt.prev, isMoney)"
+            (mouseenter)="setHover(id, pt.i)"
+            (focus)="setHover(id, pt.i)"
+            (click)="setHover(id, pt.i)"
+          />
+        }
+      </svg>
+
+      <div class="x-axis" aria-hidden="true">
+        @for (xl of chart.xLabels; track xl.leftPct) {
+          <span [class.wide-only]="xl.wideOnly" [style.left.%]="xl.leftPct">{{ xl.text }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <table class="sr-only">
+    <caption>{{ title }}</caption>
+    <thead><tr><th>Bucket</th><th>Current</th><th>Previous bucket</th><th>Previous</th></tr></thead>
+    <tbody>
+      @for (pt of chart.points; track pt.i) {
+        <tr><td>{{ pt.label }}</td><td>{{ fmt(pt.cur, isMoney) }}</td><td>{{ pt.prevLabel }}</td><td>{{ fmt(pt.prev, isMoney) }}</td></tr>
+      }
+    </tbody>
+  </table>
+</ng-template>
+
+<!-- Reusable Line/Area Chart Template (4b Cumulative Revenue & 4c Orders per Day) -->
+<ng-template #lineChartTpl let-id="id" let-chart="chart" let-title="title" let-isMoney="isMoney">
+  <div class="plot-shell" (mouseleave)="clearHover()">
+    <div class="y-axis" aria-hidden="true">
+      @for (t of chart.ticks; track t.pct) {
+        <span [style.bottom.%]="t.pct">{{ t.label }}</span>
+      }
+    </div>
+
+    <div class="plot-area">
+      @if (hover()?.chart === id) {
+        @let pt = chart.points[hover()!.i];
+        @if (pt) {
+          <div class="chart-tooltip" [style.inset-inline-start.%]="pt.centerPct">
+            <strong>{{ pt.label }}</strong>
+            <span>Current: {{ fmt(pt.cur, isMoney) }}</span>
+            <small>Prev ({{ pt.prevLabel }}): {{ fmt(pt.prev, isMoney) }}</small>
+          </div>
+        }
+      }
+
+      <svg
+        class="plot-svg"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        role="img"
+        [attr.aria-label]="title + '. ' + chart.summary"
+      >
+        @for (t of chart.ticks; track t.pct) {
+          <line x1="0" [attr.y1]="100 - t.pct" x2="100" [attr.y2]="100 - t.pct" class="grid-line" vector-effect="non-scaling-stroke" />
+        }
+        @if (chart.curArea) {
+          <path [attr.d]="chart.curArea" class="area-cur" />
+        }
+        @if (chart.prevPath) {
+          <path [attr.d]="chart.prevPath" class="line-prev" vector-effect="non-scaling-stroke" />
+        }
+        @if (chart.curPath) {
+          <path [attr.d]="chart.curPath" class="line-cur" vector-effect="non-scaling-stroke" />
+        }
+        @for (pt of chart.points; track pt.i) {
+          <rect
+            [attr.x]="(pt.i / chart.n) * 100"
+            y="0"
+            [attr.width]="100 / chart.n"
+            height="100"
+            class="hit-col"
+            tabindex="0"
+            [attr.aria-label]="pt.label + ': current ' + fmt(pt.cur, isMoney) + ', previous ' + fmt(pt.prev, isMoney)"
+            (mouseenter)="setHover(id, pt.i)"
+            (focus)="setHover(id, pt.i)"
+            (click)="setHover(id, pt.i)"
+          />
+        }
+      </svg>
+
+      <div class="x-axis" aria-hidden="true">
+        @for (xl of chart.xLabels; track xl.leftPct) {
+          <span [class.wide-only]="xl.wideOnly" [style.left.%]="xl.leftPct">{{ xl.text }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <table class="sr-only">
+    <caption>{{ title }}</caption>
+    <thead><tr><th>Day</th><th>Current</th><th>Previous day</th><th>Previous</th></tr></thead>
+    <tbody>
+      @for (pt of chart.points; track pt.i) {
+        <tr><td>{{ pt.label }}</td><td>{{ fmt(pt.cur, isMoney) }}</td><td>{{ pt.prevLabel }}</td><td>{{ fmt(pt.prev, isMoney) }}</td></tr>
+      }
+    </tbody>
+  </table>
+</ng-template>

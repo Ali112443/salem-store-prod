@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers with Static Assets (Cloudflare's current recommendation for new static/SPA projects).
+  // Build command in Cloudflare Workers Builds: npm run build
+  // Static assets output directory: ./dist/ng-ecommerce/browser
+  "name": "gym-ecommerce",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./dist/ng-ecommerce/browser",
+    "not_found_handling": "single-page-application"
+  }
+}

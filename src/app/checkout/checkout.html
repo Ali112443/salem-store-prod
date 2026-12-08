@@ -1,0 +1,391 @@
+<div class="container checkout-page" [class.has-mobile-bar]="!complete()">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <a routerLink="/cart">Cart</a>
+    <span aria-hidden="true">/</span>
+    <span class="crumb-current">{{ complete() ? 'Confirmation' : 'Checkout' }}</span>
+  </nav>
+
+  @if (complete()) {
+    <section class="ui-card confirmation-card" aria-live="polite">
+      <div class="confirm-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+
+      <div class="confirm-head">
+        <h1>Order confirmed</h1>
+        <p>
+          Order <strong class="confirmed-order-id">{{ orderCode() }}</strong> has been placed.
+          Payment status: <strong>{{ orderPaymentStatus() }}</strong>.
+        </p>
+      </div>
+
+      @if (paymentMethod() && paymentMethod() !== 'cash_on_delivery') {
+        <div class="payment-instructions">
+          <div class="instructions-head">
+            <strong>
+              {{ paymentMethod() === 'instapay' ? 'InstaPay transfer instructions' : 'Vodafone Cash transfer instructions' }}
+            </strong>
+            <span class="ui-badge is-alert">
+              <span class="ui-badge-dot"></span>
+              Pending confirmation
+            </span>
+          </div>
+          @if (paymentDetails(paymentMethod()!)) {
+            <p class="instructions-account">{{ paymentDetails(paymentMethod()!) }}</p>
+          }
+          <small>
+            Send <strong>{{ confirmedCurrency() }} {{ confirmedTotal() | number }}</strong> with reference
+            <strong>{{ orderCode() }}</strong>. Transfers are verified manually by the store before shipment.
+          </small>
+        </div>
+      }
+
+      @if (confirmedOrder(); as ord) {
+        <div class="confirm-summary">
+          <h2>Order Summary</h2>
+          <div class="confirm-lines">
+            @for (line of ord.lines; track line.product.id + ':' + line.size + ':' + line.color) {
+              <div class="confirm-line-row">
+                <div>
+                  <strong>{{ line.product.name }}</strong>
+                  <small>{{ formatScoopSize(line.size) }} × {{ line.quantity }}</small>
+                </div>
+                <span>{{ confirmedCurrency() }} {{ line.product.price * line.quantity | number }}</span>
+              </div>
+            }
+          </div>
+          <hr class="ui-divider" />
+          <div class="confirm-totals">
+            @if (ord.subtotal !== null) {
+              <div class="summary-line">
+                <span>Subtotal</span>
+                <span>{{ confirmedCurrency() }} {{ ord.subtotal | number }}</span>
+              </div>
+            }
+            @if (ord.discount !== null && ord.discount > 0) {
+              <div class="summary-line is-discount">
+                <span>Discount @if (ord.couponCode) { ({{ ord.couponCode }}) }</span>
+                <span>−{{ confirmedCurrency() }} {{ ord.discount | number }}</span>
+              </div>
+            }
+            @if (ord.shippingFee !== null) {
+              <div class="summary-line">
+                <span>Delivery</span>
+                <span>{{ ord.shippingFee === 0 ? 'Free' : confirmedCurrency() + ' ' + (ord.shippingFee | number) }}</span>
+              </div>
+            }
+            <div class="summary-total">
+              <span>Confirmed total</span>
+              <strong>{{ confirmedCurrency() }} {{ confirmedTotal() | number }}</strong>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="confirm-summary">
+          <div class="summary-total">
+            <span>Confirmed total</span>
+            <strong>{{ confirmedCurrency() }} {{ confirmedTotal() | number }}</strong>
+          </div>
+        </div>
+      }
+
+      <div class="confirm-actions">
+        @if (whatsappLink()) {
+          <a
+            [href]="whatsappLink()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ui-btn ui-btn-primary ui-btn-block"
+          >
+            <span>Send order summary on WhatsApp</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        }
+        <div class="confirm-secondary-links">
+          <a routerLink="/orders" class="ui-btn ui-btn-secondary">View my orders</a>
+          <a routerLink="/products" class="ui-link">Continue shopping</a>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="checkout-head">
+      <h1>Checkout</h1>
+    </div>
+
+    <form id="checkout-form" [formGroup]="form" (ngSubmit)="submit()">
+      <fieldset class="checkout-fieldset" [disabled]="saving()">
+        <div class="checkout-layout">
+          <div class="checkout-forms-col">
+            @if (error()) {
+              <div class="ui-state-box is-error checkout-error-banner" role="alert">
+                {{ error() }}
+              </div>
+            }
+
+            <section class="ui-card form-card">
+              <div class="card-section-head">
+                <h2>Contact details</h2>
+                <p>Where we can reach you regarding your order.</p>
+              </div>
+
+              <div class="form-two">
+                <label class="ui-field">
+                  <span class="ui-label">Email address</span>
+                  <input
+                    class="ui-input"
+                    formControlName="email"
+                    type="email"
+                    maxlength="254"
+                    placeholder="you@example.com"
+                  />
+                  @if (form.controls.email.touched && form.controls.email.invalid) {
+                    <small class="ui-error-text">Enter a valid email address.</small>
+                  }
+                </label>
+
+                <label class="ui-field">
+                  <span class="ui-label">Phone number</span>
+                  <input
+                    class="ui-input"
+                    formControlName="phone"
+                    maxlength="24"
+                    placeholder="+20 100 000 0000"
+                  />
+                  @if (form.controls.phone.touched && form.controls.phone.invalid) {
+                    <small class="ui-error-text">Enter a valid phone number.</small>
+                  }
+                </label>
+              </div>
+            </section>
+
+            <section class="ui-card form-card">
+              <div class="card-section-head">
+                <h2>Shipping address</h2>
+                <p>Enter your delivery address and select your area.</p>
+              </div>
+
+              <div class="form-two">
+                <label class="ui-field">
+                  <span class="ui-label">First name</span>
+                  <input
+                    class="ui-input"
+                    formControlName="firstName"
+                    maxlength="80"
+                    placeholder="First name"
+                  />
+                  @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+                    <small class="ui-error-text">First name is required.</small>
+                  }
+                </label>
+
+                <label class="ui-field">
+                  <span class="ui-label">Last name</span>
+                  <input
+                    class="ui-input"
+                    formControlName="lastName"
+                    maxlength="80"
+                    placeholder="Last name"
+                  />
+                  @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
+                    <small class="ui-error-text">Last name is required.</small>
+                  }
+                </label>
+              </div>
+
+              <label class="ui-field">
+                <span class="ui-label">Street address</span>
+                <input
+                  class="ui-input"
+                  formControlName="address"
+                  maxlength="240"
+                  placeholder="Building, street, apartment"
+                />
+                @if (form.controls.address.touched && form.controls.address.invalid) {
+                  <small class="ui-error-text">Please enter your street address.</small>
+                }
+              </label>
+
+              <div class="form-two">
+                <label class="ui-field">
+                  <span class="ui-label">City</span>
+                  <input
+                    class="ui-input"
+                    formControlName="city"
+                    maxlength="100"
+                    placeholder="City"
+                  />
+                  @if (form.controls.city.touched && form.controls.city.invalid) {
+                    <small class="ui-error-text">City is required.</small>
+                  }
+                </label>
+
+                <label class="ui-field">
+                  <span class="ui-label">Delivery area</span>
+                  <select
+                    class="ui-select"
+                    formControlName="governorate"
+                    [attr.disabled]="areasLoading() ? true : null"
+                  >
+                    @if (areasLoading()) {
+                      <option value="">Loading delivery areas…</option>
+                    } @else {
+                      <option value="">Select delivery area</option>
+                      @for (area of activeAreas(); track area.code) {
+                        <option [value]="area.code">{{ area.name }}</option>
+                      }
+                    }
+                  </select>
+                  @if (configError()) {
+                    <small class="ui-error-text">Delivery options could not be loaded. Please refresh the page or contact us.</small>
+                  } @else if (!areasLoading() && activeAreas().length === 0) {
+                    <small class="ui-help">No delivery areas are configured yet. Please contact the store.</small>
+                  } @else if (form.controls.governorate.touched && form.controls.governorate.invalid) {
+                    <small class="ui-error-text">Choose a delivery area.</small>
+                  }
+                </label>
+              </div>
+
+              <label class="ui-field">
+                <span class="ui-label">Order notes <small class="optional">(optional)</small></span>
+                <textarea
+                  class="ui-textarea"
+                  formControlName="notes"
+                  maxlength="1000"
+                  placeholder="Delivery instructions or notes…"
+                ></textarea>
+              </label>
+            </section>
+
+            <section class="ui-card form-card">
+              <div class="card-section-head">
+                <h2>Payment method</h2>
+                <p>Transfers are confirmed manually by the store after receipt.</p>
+              </div>
+
+              <div class="payment-options" role="group" aria-label="Choose a payment method">
+                @for (method of storeConfig.config()?.payment_methods ?? []; track method) {
+                  <button
+                    class="payment-card"
+                    [class.is-selected]="paymentMethod() === method"
+                    [attr.aria-pressed]="paymentMethod() === method"
+                    type="button"
+                    (click)="paymentMethod.set(method)"
+                  >
+                    <div class="payment-card-top">
+                      <strong>
+                        {{
+                          method === 'instapay'
+                            ? 'InstaPay'
+                            : method === 'vodafone_cash'
+                              ? 'Vodafone Cash'
+                              : 'Cash on Delivery'
+                        }}
+                      </strong>
+                      <span class="radio-dot" aria-hidden="true"></span>
+                    </div>
+                    @if (method !== 'cash_on_delivery') {
+                      <small>
+                        {{
+                          paymentDetails(method) ||
+                            'Transfer details are currently unavailable. Please contact us before placing your order.'
+                        }}
+                      </small>
+                    } @else {
+                      <small>Pay in cash when your order arrives.</small>
+                    }
+                  </button>
+                }
+              </div>
+
+              @if (!(storeConfig.config()?.payment_methods?.length)) {
+                <p class="ui-error-text" role="alert">No payment methods are available right now. Please contact us for assistance.</p>
+              }
+            </section>
+          </div>
+
+          <aside class="ui-card summary-card" aria-label="Order summary">
+            <h2>Order Summary</h2>
+
+            <div class="summary-items">
+              @for (item of store.cart(); track item.product.id + ':' + item.size + ':' + item.color) {
+                <div class="checkout-item">
+                  <img
+                    [src]="itemImage(item)"
+                    [alt]="item.product.name"
+                    width="56"
+                    height="56"
+                    (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                  />
+                  <div class="checkout-item-info">
+                    <strong>{{ item.product.name }}</strong>
+                    <small>{{ formatScoopSize(item.size) }} · Qty {{ item.quantity }}</small>
+                  </div>
+                  <span class="checkout-item-price">
+                    {{ storeConfig.currencyCode() }} {{ item.product.price * item.quantity | number }}
+                  </span>
+                </div>
+              }
+            </div>
+
+            <hr class="ui-divider" />
+
+            <div class="summary-rows">
+              <div class="summary-line">
+                <span>Subtotal</span>
+                <strong class="summary-val">{{ storeConfig.currencyCode() }} {{ store.subtotal() | number }}</strong>
+              </div>
+              <div class="summary-line">
+                <span>Delivery</span>
+                @if (estimatedShipping() === null) {
+                  <span class="summary-muted">Select an area</span>
+                } @else if (estimatedShipping() === 0) {
+                  <span class="free-label">Free</span>
+                } @else {
+                  <strong class="summary-val">{{ storeConfig.currencyCode() }} {{ estimatedShipping() | number }}</strong>
+                }
+              </div>
+              @if (store.coupon()) {
+                <div class="summary-line">
+                  <span>Promo code</span>
+                  <span class="ui-badge is-accent">
+                    <span class="ui-badge-dot"></span>
+                    {{ store.coupon() }}
+                  </span>
+                </div>
+              }
+            </div>
+
+            <hr class="ui-divider" />
+
+            <div class="summary-total">
+              <span>Total</span>
+              <strong>{{ storeConfig.currencyCode() }} {{ estimatedTotal() | number }}</strong>
+            </div>
+
+            <p class="secure-note">
+              Estimated total before promo discounts. Final delivery fees and discounts are applied when you place your order.
+            </p>
+
+            <button class="ui-btn ui-btn-primary ui-btn-block" type="submit" [disabled]="saving()">
+              {{ saving() ? 'Placing order…' : 'Place order' }}
+            </button>
+          </aside>
+        </div>
+
+        <div class="mobile-submit-bar">
+          <div class="mobile-bar-meta">
+            <span>Estimated total</span>
+            <strong>{{ storeConfig.currencyCode() }} {{ estimatedTotal() | number }}</strong>
+          </div>
+          <button class="ui-btn ui-btn-primary" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Placing…' : 'Place order' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  }
+</div>

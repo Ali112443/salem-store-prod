@@ -1,0 +1,81 @@
+<div class="container wishlist-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <span class="crumb-current">Wishlist</span>
+  </nav>
+
+  <header class="wishlist-head">
+    <h1>Wishlist</h1>
+    <span>{{ store.wishlist().length }} saved {{ store.wishlist().length === 1 ? 'item' : 'items' }}</span>
+  </header>
+
+  @if (productService.loading() && !productService.products().length && store.wishlist().length) {
+    <div class="wishlist-grid" aria-busy="true" aria-label="Loading saved items">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <div class="ui-card skeleton-card">
+          <div class="ui-skeleton skeleton-thumb"></div>
+          <div class="skeleton-body">
+            <div class="ui-skeleton skeleton-line sm"></div>
+            <div class="ui-skeleton skeleton-line lg"></div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (saved().length) {
+    <div class="wishlist-grid">
+      @for (product of saved(); track product.id) {
+        <article class="ui-card wish-card">
+          <div class="wish-media">
+            <a [routerLink]="['/product', product.id]">
+              <img
+                [src]="product.image"
+                [alt]="product.name"
+                width="400"
+                height="500"
+                loading="lazy"
+                (error)="$any($event.target).src='/images/product-placeholder.svg'"
+              />
+            </a>
+            <button
+              type="button"
+              class="ui-icon-btn remove-wish-btn"
+              [attr.aria-label]="'Remove ' + product.name + ' from wishlist'"
+              (click)="store.toggleWishlist(product.id)"
+              title="Remove from wishlist"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="wish-body">
+            <span class="wish-cat">{{ categoryDisplayLabel(product.category) }}</span>
+            <a [routerLink]="['/product', product.id]" class="wish-title">{{ product.name }}</a>
+            <strong class="wish-price">{{ storeConfig.currencyCode() }} {{ product.price | number }}</strong>
+            <button
+              type="button"
+              class="ui-btn ui-btn-primary ui-btn-sm ui-btn-block"
+              [disabled]="product.stock < 1"
+              (click)="quickAdd(product)"
+            >
+              {{ product.stock > 0 ? 'Add to cart' : 'Unavailable' }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <section class="ui-card empty-wish-card">
+      <div class="empty-wish-icon" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+        </svg>
+      </div>
+      <h2>Your wishlist is empty</h2>
+      <p>Tap the heart icon on any supplement to save it here for later.</p>
+      <a routerLink="/products" class="ui-btn ui-btn-primary">Browse supplements</a>
+    </section>
+  }
+</div>

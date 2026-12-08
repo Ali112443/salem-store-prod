@@ -1,0 +1,145 @@
+export type SupplementCategory =
+  | 'protein'
+  | 'creatine'
+  | 'mass gainer'
+  | 'pre workout'
+  | 'carb';
+
+export type CatalogCategoryFilter = 'All' | SupplementCategory;
+
+export interface SupplementCategoryOption {
+  readonly value: SupplementCategory;
+  readonly label: string;
+}
+
+/**
+ * Canonical fixed supplement categories.
+ * Stored and queried in lowercase; rendered with capitalized labels.
+ * All five are always visible in storefront navigation, even when empty.
+ */
+export const SUPPLEMENT_CATEGORIES: readonly SupplementCategoryOption[] = [
+  { value: 'protein', label: 'Protein' },
+  { value: 'creatine', label: 'Creatine' },
+  { value: 'mass gainer', label: 'Mass Gainer' },
+  { value: 'pre workout', label: 'Pre-Workout' },
+  { value: 'carb', label: 'Carb' },
+] as const;
+
+const CATEGORY_SET = new Set<string>(SUPPLEMENT_CATEGORIES.map((c) => c.value));
+const CATEGORY_LABELS = new Map<string, string>(
+  SUPPLEMENT_CATEGORIES.map((c) => [c.value, c.label]),
+);
+
+/**
+ * Neutral internal value for product_variants.color / products.colors[]
+ * so create_order keeps working untouched while flavor/color stays hidden.
+ */
+export const INTERNAL_NEUTRAL_COLOR = 'Standard';
+
+/** Easy-to-change default header tagline for the supplements storefront. */
+export const DEFAULT_STORE_TAGLINE = 'Pure Performance Supplements & Clinical Sports Nutrition';
+
+export const BRAND_LOGO_PATH = '/brand/logo.png';
+export const BRAND_SPLASH_LOGO_PATH = '/brand/splash-logo.png';
+
+/** Single-source home hero copy (verbatim). */
+export const HERO_COPY = {
+  eyebrow: 'DR. Salem Store · Supplements',
+  headlineLine1: 'Built for Strength.',
+  headlineLine2: 'Made Clean.',
+  paragraph:
+    'High-quality protein, pure creatine, mass gainers, and pre-workout formulas, paired with clean carbs for sustained recovery.',
+} as const;
+
+export function isSupplementCategory(value: string | null | undefined): value is SupplementCategory {
+  if (!value) return false;
+  return CATEGORY_SET.has(value.trim().toLowerCase());
+}
+
+export function normalizeCategoryParam(value: string | null | undefined): CatalogCategoryFilter {
+  if (!value) return 'All';
+  const cleaned = value.trim().toLowerCase();
+  return isSupplementCategory(cleaned) ? cleaned : 'All';
+}
+
+export function categoryDisplayLabel(value: string | null | undefined): string {
+  if (!value) return '';
+  const cleaned = value.trim().toLowerCase();
+  return CATEGORY_LABELS.get(cleaned) ?? value.trim();
+}
+
+/**
+ * Formats a stored package size (e.g. "30" -> "30 Scoops").
+ * Preserves explicit labels if the admin entered a unit.
+ */
+export function formatScoopSize(size: string | null | undefined): string {
+  const trimmed = (size ?? '').trim();
+  if (!trimmed) return '';
+  if (/^\d+$/.test(trimmed)) {
+    return `${trimmed} ${Number(trimmed) === 1 ? 'Scoop' : 'Scoops'}`;
+  }
+  if (/scoop/i.test(trimmed)) {
+    return trimmed;
+  }
+  return `${trimmed} Scoops`;
+}
+
+/** Validates an optional HTTPS-only URL (empty string allowed, max 2048 chars, no whitespace). */
+export function isValidOptionalHttpsUrl(raw: string | null | undefined): boolean {
+  const val = (raw ?? '').trim();
+  if (!val) return true;
+  if (val.length > 2048 || /\s/.test(val)) return false;
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'https:' && parsed.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
+export interface OldPriceValidationResult {
+  readonly valid: boolean;
+  readonly parsed: number | null;
+  readonly error: string | null;
+}
+
+/**
+ * Client-side mirror of DB constraint `products_old_price_gt_price_check`
+ * (`old_price IS NULL OR old_price > price`) so admins get a clear inline message
+ * instead of a raw database constraint error.
+ */
+export function validateOldPrice(
+  price: number,
+  oldPriceRaw: string | number | null | undefined,
+): OldPriceValidationResult {
+  const text = oldPriceRaw === null || oldPriceRaw === undefined ? '' : String(oldPriceRaw).trim();
+  if (!text) {
+    return { valid: true, parsed: null, error: null };
+  }
+  const parsed = Number(text);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return {
+      valid: false,
+      parsed: null,
+      error: 'Original price must be a valid positive number.',
+    };
+  }
+  const currentPrice = Number(price);
+  if (Number.isFinite(currentPrice) && parsed <= currentPrice) {
+    return {
+      valid: false,
+      parsed: null,
+      error: 'Original price must be strictly greater than the current sale price.',
+    };
+  }
+  return { valid: true, parsed, error: null };
+}
+
+/** Strips the internal neutral color ('Standard / ') from stock alert labels for clean admin display. */
+export function cleanStockAlertLabel(label: string | null | undefined): string {
+  const raw = (label ?? '').trim();
+  if (!raw) return '';
+  return raw.replace(/\(\s*Standard\s*\/\s*([^)]+)\)/gi, (_m, size: string) => {
+    return `(${formatScoopSize(size)})`;
+  });
+}

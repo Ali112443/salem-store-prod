@@ -1,0 +1,36 @@
+<a class="skip-link" href="#main-content">Skip to main content</a>
+@if (demoBannerVisible()) {
+  <div class="demo-banner" role="region" aria-label="Demo store notice">
+    <div class="container demo-banner-inner">
+      <p class="demo-banner-text">
+        <span class="demo-banner-dot" aria-hidden="true"></span>
+        <span>Demo store. Orders are not real.</span>
+      </p>
+      <button
+        type="button"
+        class="demo-banner-close"
+        (click)="dismissDemoBanner()"
+        aria-label="Dismiss demo store notice"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+}
+<app-header />
+<main id="main-content" class="page-content">
+  <router-outlet />
+</main>
+<app-footer />

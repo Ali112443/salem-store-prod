@@ -1,0 +1,87 @@
+<section class="container profile-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <span class="crumb-current">My account</span>
+  </nav>
+
+  <header class="profile-head">
+    <div>
+      <h1>My Account</h1>
+      <p>Manage your orders, saved supplements, and shopping cart.</p>
+    </div>
+    @if (auth.isLoggedIn()) {
+      <button class="ui-btn ui-btn-secondary" type="button" (click)="auth.signOut()">
+        Sign out
+      </button>
+    }
+  </header>
+
+  @if (!auth.isLoggedIn()) {
+    <section class="ui-card member-card">
+      <div class="member-avatar" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M20 21a8 8 0 0 0-16 0"></path>
+        </svg>
+      </div>
+      <div class="member-copy">
+        <h2>Welcome to {{ storeConfig.storeName() }}</h2>
+        <p>Sign in to view your order history and check out faster.</p>
+      </div>
+      <a routerLink="/sign-in" class="ui-btn ui-btn-primary">Sign in</a>
+    </section>
+  } @else {
+    @let name = auth.user()?.user_metadata['name'];
+    <section class="ui-card member-card">
+      <div class="member-avatar is-active" aria-hidden="true">
+        {{ (name || auth.user()?.email || 'U').slice(0, 1).toUpperCase() }}
+      </div>
+      <div class="member-copy">
+        <h2>Welcome back{{ name ? ', ' + name : '' }}</h2>
+        <p>Signed in as <strong>{{ auth.user()?.email }}</strong></p>
+      </div>
+      <a routerLink="/products" class="ui-btn ui-btn-primary">Browse supplements</a>
+    </section>
+  }
+
+  <div class="account-grid">
+    <a routerLink="/orders" class="ui-card account-tile">
+      <div class="tile-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+      </div>
+      <span class="tile-meta">Order history</span>
+      <strong>{{ store.orders().length }} {{ store.orders().length === 1 ? 'order' : 'orders' }}</strong>
+      <span class="tile-cta">View orders &rarr;</span>
+    </a>
+
+    <a routerLink="/wishlist" class="ui-card account-tile">
+      <div class="tile-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+        </svg>
+      </div>
+      <span class="tile-meta">Saved for later</span>
+      <strong>{{ store.wishlist().length }} saved {{ store.wishlist().length === 1 ? 'item' : 'items' }}</strong>
+      <span class="tile-cta">Open wishlist &rarr;</span>
+    </a>
+
+    <a routerLink="/cart" class="ui-card account-tile">
+      <div class="tile-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+          <path d="M3 6h18"></path>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+      </div>
+      <span class="tile-meta">Shopping cart</span>
+      <strong>{{ store.cartCount() }} {{ store.cartCount() === 1 ? 'item' : 'items' }} in cart</strong>
+      <span class="tile-cta">Open cart &rarr;</span>
+    </a>
+  </div>
+</section>

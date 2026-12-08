@@ -1,0 +1,514 @@
+<section class="container settings-page">
+  <header class="settings-header">
+    <nav class="admin-tabs" aria-label="Admin sections">
+      <a routerLink="/admin" [queryParams]="{}" class="admin-tab">Products</a>
+      <a routerLink="/admin" [queryParams]="{ tab: 'bundles' }" class="admin-tab">Bundles</a>
+      <a routerLink="/admin/statistics" class="admin-tab">Statistics</a>
+      <a routerLink="/orders" class="admin-tab">Orders</a>
+      <a routerLink="/admin/settings" class="admin-tab is-active" aria-current="page">Settings</a>
+    </nav>
+    <h1>Store Settings</h1>
+    <p>Configure your supplements store identity, social links, branding, currency, payment options, delivery areas, and promotional offers.</p>
+  </header>
+
+  @if (settings.error()) {
+    <p class="ui-state-box is-error status-banner" role="alert">{{ settings.error() }}</p>
+  }
+  @if (message()) {
+    <p
+      class="status-notice"
+      [class.is-error]="messageTone() === 'error'"
+      [attr.role]="messageTone() === 'error' ? 'alert' : 'status'"
+    >
+      {{ message() }}
+    </p>
+  }
+
+  <form class="ui-card settings-form" [formGroup]="form" (ngSubmit)="saveSettings()">
+    <section class="form-block">
+      <div class="section-head">
+        <h2>Store Identity &amp; Branding</h2>
+        <p class="section-desc">Controls how your supplements brand appears across the storefront header, footer, and browser title.</p>
+      </div>
+
+      <div class="grid">
+        <label class="ui-field">
+          <span class="ui-label">Store name</span>
+          <input class="ui-input" formControlName="store_name" maxlength="120" placeholder="DR. Salem Store" />
+          <small class="ui-help">Displayed in the header, browser title, and customer WhatsApp order summaries.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Logo URL (optional)</span>
+          <input
+            class="ui-input"
+            formControlName="logo_url"
+            maxlength="2048"
+            placeholder="https://example.com/logo.png"
+          />
+          @if (form.controls.logo_url.touched && form.controls.logo_url.errors?.['httpsUrl']) {
+            <small class="ui-error-text">Logo URL must be a valid https:// address without spaces.</small>
+          } @else {
+            <small class="ui-help">Leave blank to use the built-in /brand/logo.png crest.</small>
+          }
+        </label>
+      </div>
+
+      <div class="subsection-label">
+        <span>Theme color overrides</span>
+        <small class="ui-help">Optional 6-digit hex overrides (leave blank to keep the signature black + gold palette).</small>
+      </div>
+      <div class="grid colors-grid">
+        <label class="ui-field"><span class="ui-label">Primary color</span><input class="ui-input" formControlName="primary_color" placeholder="#A1844C" /></label>
+        <label class="ui-field"><span class="ui-label">Accent color</span><input class="ui-input" formControlName="accent_color" placeholder="#E2B15D" /></label>
+        <label class="ui-field"><span class="ui-label">Background color</span><input class="ui-input" formControlName="background_color" placeholder="#08080A" /></label>
+        <label class="ui-field"><span class="ui-label">Text color</span><input class="ui-input" formControlName="text_color" placeholder="#F5F5F7" /></label>
+      </div>
+    </section>
+
+    <section class="form-block">
+      <div class="section-head">
+        <h2>Contact &amp; Currency</h2>
+        <p class="section-desc">Customer-facing support contact details and storefront currency code.</p>
+      </div>
+
+      <div class="grid">
+        <label class="ui-field">
+          <span class="ui-label">Store contact email</span>
+          <input class="ui-input" type="email" formControlName="contact_email" placeholder="support@example.com" />
+          <small class="ui-help">Public support email shown in the footer. Separate from admin login credentials.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Contact phone</span>
+          <input class="ui-input" formControlName="contact_phone" maxlength="32" placeholder="+20 10 0000 0000" />
+          <small class="ui-help">Optional customer support phone number.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">WhatsApp order number</span>
+          <input class="ui-input" formControlName="whatsapp_number" maxlength="32" placeholder="+20 10 0000 0000" />
+          <small class="ui-help">Direct number used after checkout for one-click WhatsApp order summaries.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Currency code</span>
+          <input class="ui-input" formControlName="currency_code" maxlength="3" placeholder="EGP" />
+          <small class="ui-help">Three-letter ISO code (e.g. EGP, USD, SAR) shown next to prices.</small>
+        </label>
+      </div>
+    </section>
+
+    <section class="form-block">
+      <div class="section-head">
+        <h2>Social Media Links</h2>
+        <p class="section-desc">Displayed as icon links at the bottom of the storefront footer. Leave any link blank to hide its icon.</p>
+      </div>
+
+      <div class="grid">
+        <label class="ui-field">
+          <span class="ui-label">WhatsApp link (community / chat URL)</span>
+          <input
+            class="ui-input"
+            type="url"
+            formControlName="whatsapp_url"
+            maxlength="2048"
+            placeholder="https://chat.whatsapp.com/... or https://wa.me/..."
+          />
+          @if (form.controls.whatsapp_url.touched && form.controls.whatsapp_url.errors?.['httpsUrl']) {
+            <small class="ui-error-text">Enter a valid https:// URL with no spaces.</small>
+          }
+        </label>
+
+        <label class="ui-field">
+          <span class="ui-label">Instagram link</span>
+          <input
+            class="ui-input"
+            type="url"
+            formControlName="instagram_url"
+            maxlength="2048"
+            placeholder="https://www.instagram.com/..."
+          />
+          @if (form.controls.instagram_url.touched && form.controls.instagram_url.errors?.['httpsUrl']) {
+            <small class="ui-error-text">Enter a valid https:// URL with no spaces.</small>
+          }
+        </label>
+
+        <label class="ui-field">
+          <span class="ui-label">TikTok link</span>
+          <input
+            class="ui-input"
+            type="url"
+            formControlName="tiktok_url"
+            maxlength="2048"
+            placeholder="https://www.tiktok.com/@..."
+          />
+          @if (form.controls.tiktok_url.touched && form.controls.tiktok_url.errors?.['httpsUrl']) {
+            <small class="ui-error-text">Enter a valid https:// URL with no spaces.</small>
+          }
+        </label>
+
+        <label class="ui-field">
+          <span class="ui-label">Facebook link</span>
+          <input
+            class="ui-input"
+            type="url"
+            formControlName="facebook_url"
+            maxlength="2048"
+            placeholder="https://www.facebook.com/..."
+          />
+          @if (form.controls.facebook_url.touched && form.controls.facebook_url.errors?.['httpsUrl']) {
+            <small class="ui-error-text">Enter a valid https:// URL with no spaces.</small>
+          }
+        </label>
+      </div>
+    </section>
+
+    <section class="form-block">
+      <div class="section-head">
+        <h2>Payment Methods</h2>
+        <p class="section-desc">Choose which payment options customers can select at checkout.</p>
+      </div>
+
+      <fieldset class="methods-fieldset">
+        <legend>Available at checkout</legend>
+        @for (method of paymentOptions; track method.value) {
+          <label class="check-pill">
+            <input
+              type="checkbox"
+              [checked]="isPaymentEnabled(method.value)"
+              (change)="togglePayment(method.value, $any($event.target).checked)"
+            />
+            <span>{{ method.label }}</span>
+          </label>
+        }
+      </fieldset>
+
+      <div class="grid">
+        <label class="ui-field">
+          <span class="ui-label">InstaPay account details</span>
+          <input class="ui-input" formControlName="instapay_details" maxlength="200" placeholder="Account handle or number" />
+          <small class="ui-help">Shown at checkout when InstaPay is enabled and selected.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Vodafone Cash details</span>
+          <input class="ui-input" formControlName="vodafone_cash_details" maxlength="200" placeholder="Wallet number" />
+          <small class="ui-help">Shown at checkout when Vodafone Cash is enabled and selected.</small>
+        </label>
+      </div>
+      <p class="section-note">Transfers are never verified automatically; an admin confirms payment manually on the Orders page before shipping.</p>
+    </section>
+
+    <section class="form-block">
+      <div class="section-head">
+        <h2>Shipping &amp; Order Safeguards</h2>
+        <p class="section-desc">Store-wide shipping defaults, order limits, and anti-spam caps.</p>
+      </div>
+
+      <div class="grid">
+        <label class="ui-field">
+          <span class="ui-label">Default shipping fee</span>
+          <input class="ui-input" type="number" min="0" step="0.01" formControlName="shipping_fee" />
+          <small class="ui-help">Used when an active delivery area does not specify its own fee.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Free shipping threshold</span>
+          <input class="ui-input" type="number" min="0" step="0.01" formControlName="free_shipping_threshold" />
+          <small class="ui-help">Orders with a subtotal at or above this amount receive free shipping.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Minimum order total</span>
+          <input class="ui-input" type="number" min="0" step="0.01" formControlName="min_order_total" />
+          <small class="ui-help">Lowest allowed order total enforced at checkout.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Maximum order total</span>
+          <input class="ui-input" type="number" min="1" step="0.01" formControlName="max_order_total" />
+          <small class="ui-help">Highest allowed order total enforced at checkout.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Max pending orders per user</span>
+          <input class="ui-input" type="number" min="1" max="100" formControlName="max_pending_orders_per_user" />
+          <small class="ui-help">Caps unpaid/pending orders a single customer can hold at once.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Max orders per hour per user</span>
+          <input class="ui-input" type="number" min="1" max="100" formControlName="max_orders_per_hour_per_user" />
+          <small class="ui-help">Hourly order rate limit per customer.</small>
+        </label>
+        <label class="ui-field">
+          <span class="ui-label">Unpaid order expiry (minutes)</span>
+          <input class="ui-input" type="number" min="15" max="43200" formControlName="unpaid_order_expiry_minutes" />
+          <small class="ui-help">Auto-cancels unpaid InstaPay/Vodafone Cash orders and restores stock.</small>
+        </label>
+      </div>
+    </section>
+
+    <div class="form-footer">
+      <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save store settings' }}
+      </button>
+    </div>
+  </form>
+
+  <section class="ui-card panel">
+    <div class="section-head">
+      <h2>Low-Stock Alerts</h2>
+      <p class="section-desc">Admin-only default threshold for low-stock notifications. Individual scoop sizes can override this value on the Products page. Notification credentials and owner WhatsApp/Telegram targets live strictly in Supabase Edge Function secrets, never in store settings.</p>
+    </div>
+
+    <div class="grid align-end">
+      <label class="ui-field">
+        <span class="ui-label">Global low-stock threshold (units)</span>
+        <input class="ui-input" type="number" min="0" max="10000" step="1" [formControl]="alertThresholdControl" />
+        <small class="ui-help">Fires a low-stock alert once when stock crosses down from above this number to at or below it (and an out-of-stock alert at 0).</small>
+      </label>
+      <div class="inline-submit">
+        <button type="button" class="ui-btn ui-btn-primary" [disabled]="alertSaving()" (click)="saveAlertThreshold()">
+          {{ alertSaving() ? 'Saving…' : 'Save alert threshold' }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ui-card panel">
+    <div class="section-head">
+      <h2>Delivery Areas &amp; Fees</h2>
+      <p class="section-desc">Customers can only select active delivery areas configured here.</p>
+    </div>
+
+    <form [formGroup]="areaForm" (ngSubmit)="saveArea()" class="grid align-end">
+      <label class="ui-field">
+        <span class="ui-label">Area code</span>
+        <input class="ui-input" formControlName="code" placeholder="cairo" />
+        <small class="ui-help">Lowercase ID (letters, numbers, - or _) stored on orders.</small>
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Display name</span>
+        <input class="ui-input" formControlName="name" placeholder="Cairo" />
+        <small class="ui-help">Human-readable name shown in the checkout dropdown.</small>
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Delivery fee</span>
+        <input class="ui-input" type="number" min="0" step="0.01" formControlName="delivery_fee" />
+        <small class="ui-help">Shipping fee charged for this area (unless free shipping applies).</small>
+      </label>
+      <div class="inline-submit">
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="areaSaving()">
+          {{ areaSaving() ? 'Saving…' : 'Save delivery area' }}
+        </button>
+      </div>
+    </form>
+
+    <div class="item-list">
+      @for (area of settings.areas(); track area.code) {
+        <div class="list-row">
+          <div class="row-info">
+            <strong>{{ area.name }}</strong>
+            <small>Code: {{ area.code }} &middot; Fee: {{ area.delivery_fee ?? 'Default' }}</small>
+          </div>
+          <div class="row-actions">
+            <span class="ui-badge" [class.is-positive]="area.active" [class.is-muted]="!area.active">
+              <span class="ui-badge-dot"></span>
+              {{ area.active ? 'Active' : 'Inactive' }}
+            </span>
+            <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="editArea(area.code)">Edit</button>
+            <button type="button" class="ui-btn ui-btn-danger ui-btn-sm" (click)="removeArea(area.code)">Delete</button>
+          </div>
+        </div>
+      } @empty {
+        <p class="empty-note">No delivery areas configured yet. Add at least one area so customers can check out.</p>
+      }
+    </div>
+  </section>
+
+  <section class="ui-card panel">
+    <div class="section-head">
+      <h2>Discount Coupons</h2>
+      <p class="section-desc">Percentage promo codes validated securely on the server at checkout.</p>
+    </div>
+
+    <form [formGroup]="couponForm" (ngSubmit)="saveCoupon()" class="grid align-end">
+      <label class="ui-field">
+        <span class="ui-label">Coupon code</span>
+        <input class="ui-input" formControlName="code" maxlength="64" placeholder="SALEM10" />
+        <small class="ui-help">Saved automatically in uppercase.</small>
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Discount percent (1–100)</span>
+        <input class="ui-input" type="number" min="1" max="100" formControlName="percent" />
+        <small class="ui-help">Percentage deducted from the order subtotal.</small>
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Starts at (optional)</span>
+        <input class="ui-input" type="datetime-local" formControlName="starts_at" />
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Expires at (optional)</span>
+        <input class="ui-input" type="datetime-local" formControlName="expires_at" />
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Minimum subtotal</span>
+        <input class="ui-input" type="number" min="0" step="0.01" formControlName="min_subtotal" />
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Global max uses (optional)</span>
+        <input class="ui-input" type="number" min="1" formControlName="max_uses" placeholder="Unlimited" />
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Max uses per user</span>
+        <input class="ui-input" type="number" min="1" formControlName="max_uses_per_user" />
+      </label>
+      <label class="check-pill coupon-active-check">
+        <input type="checkbox" formControlName="active" />
+        <span>Active (customers can apply this code)</span>
+      </label>
+      <div class="inline-submit">
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="couponSaving()">
+          {{ couponSaving() ? 'Saving…' : 'Save coupon' }}
+        </button>
+      </div>
+    </form>
+
+    <div class="item-list">
+      @for (coupon of settings.coupons(); track coupon.code) {
+        <div class="list-row">
+          <div class="row-info">
+            <strong>{{ coupon.code }} &mdash; {{ coupon.percent }}% off</strong>
+            <small>
+              Min subtotal: {{ coupon.min_subtotal }} &middot;
+              Uses: {{ coupon.used_count ?? 0 }}/{{ coupon.max_uses ?? '∞' }}
+            </small>
+          </div>
+          <div class="row-actions">
+            <span class="ui-badge" [class.is-positive]="coupon.active" [class.is-muted]="!coupon.active">
+              <span class="ui-badge-dot"></span>
+              {{ coupon.active ? 'Active' : 'Inactive' }}
+            </span>
+            <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="editCoupon(coupon.code)">Edit</button>
+            <button type="button" class="ui-btn ui-btn-danger ui-btn-sm" (click)="removeCoupon(coupon.code)">Delete</button>
+          </div>
+        </div>
+      } @empty {
+        <p class="empty-note">No coupons configured.</p>
+      }
+    </div>
+  </section>
+
+  <!-- Supplement Bundles Delegation Card -->
+  <section class="ui-card panel" id="bundles-shortcut">
+    <div class="bundles-callout">
+      <div>
+        <h2>Supplement Bundles</h2>
+        <p class="section-desc">
+          {{ bundleService.adminBundles().length }} {{ bundleService.adminBundles().length === 1 ? 'bundle' : 'bundles' }} configured ({{ activeBundleCount() }} active on the home page).
+          Create, edit, reorder, upload bundle images, and choose included supplements and scoop sizes in the Bundles manager.
+        </p>
+      </div>
+      <a routerLink="/admin" [queryParams]="{ tab: 'bundles' }" class="ui-btn ui-btn-primary">
+        Manage bundles
+      </a>
+    </div>
+  </section>
+
+  <!-- Supplement Special Offers (old_price > price) -->
+  <section class="ui-card panel" id="product-discounts">
+    <div class="section-head">
+      <h2>Special Offers (Supplement Discounts)</h2>
+      <p class="section-desc">Apply or clear a sale price on any active supplement. Discounted supplements automatically appear in the Special Offers section on the storefront Home page.</p>
+    </div>
+
+    <form [formGroup]="discountForm" (ngSubmit)="applyProductDiscount()" class="grid align-end">
+      <label class="ui-field">
+        <span class="ui-label">Choose supplement</span>
+        <select
+          class="ui-select"
+          formControlName="productId"
+          (change)="selectDiscountProduct(+$any($event.target).value)"
+        >
+          @for (prod of activeProducts(); track prod.id) {
+            <option [value]="prod.id">
+              {{ prod.name }} ({{ settings.currencyCode() }} {{ prod.price | number }}@if (prod.oldPrice && prod.oldPrice > prod.price) { · On Offer })
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="ui-field">
+        <span class="ui-label">Discount percent (1–90%)</span>
+        <input
+          class="ui-input"
+          type="number"
+          min="1"
+          max="90"
+          step="1"
+          formControlName="percent"
+          (input)="onDiscountPercentChange(+$any($event.target).value)"
+        />
+      </label>
+
+      <label class="ui-field">
+        <span class="ui-label">Sale price ({{ settings.currencyCode() || 'EGP' }})</span>
+        <input
+          class="ui-input"
+          type="number"
+          min="0.01"
+          step="0.01"
+          formControlName="salePrice"
+          (input)="onDiscountSalePriceChange(+$any($event.target).value)"
+        />
+      </label>
+
+      <div class="inline-submit discount-actions">
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="discountSaving() || !selectedDiscountProduct()">
+          {{ discountSaving() ? 'Applying…' : 'Apply offer' }}
+        </button>
+        @if (selectedDiscountProduct(); as sel) {
+          @if (sel.oldPrice && sel.oldPrice > sel.price) {
+            <button type="button" class="ui-btn ui-btn-danger" [disabled]="discountSaving()" (click)="clearProductDiscount(sel)">
+              Remove offer
+            </button>
+          }
+        }
+      </div>
+    </form>
+
+    @if (selectedDiscountProduct(); as sel) {
+      <div class="promo-summary">
+        <div class="promo-summary-row">
+          <span>
+            Preview: <del>{{ settings.currencyCode() }} {{ discountBasePrice(sel) | number }}</del>
+            &rarr; <strong>{{ settings.currencyCode() }} {{ discountForm.controls.salePrice.value | number }}</strong>
+          </span>
+          <span class="ui-badge is-alert">-{{ discountForm.controls.percent.value }}%</span>
+        </div>
+        <div class="preset-chips">
+          <span class="ui-help">Quick percent:</span>
+          @for (pct of discountPresets; track pct) {
+            <button type="button" class="chip-btn" (click)="onDiscountPercentChange(pct)">{{ pct }}%</button>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="item-list">
+      @for (item of discountedProducts(); track item.id) {
+        <div class="list-row">
+          <div class="row-media-info">
+            <img [src]="item.image" [alt]="item.name" width="44" height="44" class="row-thumb" loading="lazy" />
+            <div class="row-info">
+              <strong>{{ item.name }}</strong>
+              <small>
+                {{ settings.currencyCode() }} {{ item.price | number }}
+                &middot; <del>{{ settings.currencyCode() }} {{ item.oldPrice | number }}</del>
+              </small>
+            </div>
+          </div>
+          <div class="row-actions">
+            <span class="ui-badge is-alert">-{{ productDiscountPercent(item) }}%</span>
+            <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="selectDiscountProduct(item.id)">Edit</button>
+            <button type="button" class="ui-btn ui-btn-danger ui-btn-sm" [disabled]="discountSaving()" (click)="clearProductDiscount(item)">Remove</button>
+          </div>
+        </div>
+      } @empty {
+        <p class="empty-note">No active supplement offers right now. The Special Offers section on the home page stays hidden until at least one supplement is on offer.</p>
+      }
+    </div>
+  </section>
+</section>

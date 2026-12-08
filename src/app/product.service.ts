@@ -1,0 +1,614 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { Product, ProductVariant, StoreService } from './store.service';
+import { SupabaseService } from './supabase.service';
+import { mapProductRow } from './product-mapper.mjs';
+import { INTERNAL_NEUTRAL_COLOR, SUPPLEMENT_CATEGORIES } from './supplement-catalog';
+
+export interface ProductWriteInput {
+  name: string;
+  category: string;
+  price: number;
+  old_price?: number | null;
+  badge?: string | null;
+  description: string;
+  sizes: string[];
+  colors?: string[];
+  image?: string;
+  active?: boolean;
+}
+
+interface ProductRow {
+  id: number; name: string; category: string; price: number | string; old_price: number | string | null;
+  rating: number | string; reviews: number; image: string | null; badge: string | null;
+  description: string | null; colors: string[] | null; sizes: string[] | null;
+  active: boolean; created_at: string | null;
+}
+
+interface VariantAvailabilityRow {
+  id: number | string;
+  product_id: number | string;
+  size: string;
+  color: string;
+  active: boolean;
+  available: boolean;
+  image?: string | null;
+}
+
+export interface StockAlertItem {
+  id: number;
+  variant_id: number | null;
+  label: string;
+  kind: 'low' | 'out';
+  stock_after: number;
+  threshold: number;
+  status: 'pending' | 'sent' | 'failed';
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
+}
+
+const PUBLIC_PRODUCT_COLS =
+  'id,name,category,price,old_price,rating,reviews,image,badge,description,colors,sizes,active,created_at';
+
+export const toProduct = mapProductRow;
+
+@Injectable({ providedIn: 'root' })
+export class ProductService {
+  private supabase = inject(SupabaseService).client;
+  private store = inject(StoreService);
+
+  readonly products = signal<Product[]>([]);
+  readonly offers = signal<Product[]>([]);
+  readonly offersLoading = signal(false);
+  readonly recentStockAlerts = signal<StockAlertItem[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly categories = signal<string[]>(SUPPLEMENT_CATEGORIES.map((c) => c.value));
+  readonly catalogPageSize = 10;
+  readonly adminPageSize = 24;
+  readonly catalogTotalCount = signal(0);
+  readonly hasMoreCatalog = signal(false);
+  readonly hasMoreAdminCatalog = signal(false);
+  private catalogOffset = 0;
+  private adminCatalogOffset = 0;
+  private requestId = 0;
+
+  /**
+   * Reads ONLY public.product_variant_availability (security_invoker = true).
+   * Never reads stock or low_stock_threshold from product_variants on the storefront.
+   */
+  async fetchPublicVariantsByProductIds(ids: number[]): Promise<Map<number, ProductVariant[]>> {
+    const byProduct = new Map<number, ProductVariant[]>();
+    if (!ids.length) return byProduct;
+    const limit = Math.max(200, ids.length * 50);
+
+    const withImage = await this.supabase
+      .from('product_variant_availability')
+      .select('id,product_id,size,color,active,available,image')
+      .in('product_id', ids)
+      .order('id')
+      .limit(limit);
+
+    let rows: VariantAvailabilityRow[] = [];
+    if (!withImage.error) {
+      rows = (withImage.data ?? []) as VariantAvailabilityRow[];
+    } else {
+      const fallback = await this.supabase
+        .from('product_variant_availability')
+        .select('id,product_id,size,color,active,available')
+        .in('product_id', ids)
+        .order('id')
+        .limit(limit);
+      if (fallback.error) throw new Error(fallback.error.message);
+      rows = (fallback.data ?? []) as VariantAvailabilityRow[];
+    }
+
+    for (const row of rows) {
+      const pid = Number(row.product_id);
+      const list = byProduct.get(pid) ?? [];
+      list.push({
+        id: Number(row.id),
+        size: row.size,
+        color: row.color,
+        active: row.active === true,
+        available: row.available === true,
+        image: row.image ?? null,
+        stock: null,
+      });
+      byProduct.set(pid, list);
+    }
+    return byProduct;
+  }
+
+  async load() {
+    const requestId = ++this.requestId;
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const productRows = await this.supabase
+        .from('products')
+        .select(PUBLIC_PRODUCT_COLS)
+        .order('id', { ascending: false })
+        .limit(100);
+      if (productRows.error) throw new Error(productRows.error.message);
+      if (requestId !== this.requestId) return;
+      const rows = (productRows.data ?? []) as ProductRow[];
+      const ids = rows.map((row) => Number(row.id));
+      const byProduct = await this.fetchPublicVariantsByProductIds(ids);
+      if (requestId !== this.requestId) return;
+      const products = rows.map((row) => toProduct(row, byProduct.get(Number(row.id)) ?? []));
+      this.products.set(products);
+      this.catalogTotalCount.set(products.length);
+      this.syncCartSnapshots(products);
+    } catch (error) {
+      if (requestId === this.requestId) this.error.set(error instanceof Error ? error.message : 'Could not load products');
+    } finally {
+      if (requestId === this.requestId) this.loading.set(false);
+    }
+  }
+
+  async loadOffers(limit = 6) {
+    this.offersLoading.set(true);
+    try {
+      const { data, error } = await this.supabase
+        .from('products')
+        .select(PUBLIC_PRODUCT_COLS)
+        .eq('active', true)
+        .not('old_price', 'is', null)
+        .order('created_at', { ascending: false, nullsFirst: false })
+        .order('id', { ascending: false })
+        .limit(limit);
+      if (error) throw new Error(error.message);
+      const validRows = ((data ?? []) as ProductRow[]).filter(
+        (row) => row.old_price !== null && Number(row.old_price) > Number(row.price),
+      );
+      const ids = validRows.map((r) => Number(r.id));
+      const byProduct = await this.fetchPublicVariantsByProductIds(ids);
+      this.offers.set(validRows.map((row) => toProduct(row, byProduct.get(Number(row.id)) ?? [])));
+    } catch {
+      this.offers.set([]);
+    } finally {
+      this.offersLoading.set(false);
+    }
+  }
+
+  async loadCatalogPage(
+    filters: { query: string; category: string; sort: string; maxPrice?: number; page?: number },
+    append = false,
+  ) {
+    const requestId = ++this.requestId;
+    const page = Math.max(1, Math.floor(Number(filters.page ?? 1) || 1));
+    const from = append ? this.catalogOffset : (page - 1) * this.catalogPageSize;
+    const to = from + this.catalogPageSize - 1;
+
+    this.loading.set(true);
+    this.error.set('');
+    if (!append) {
+      this.catalogOffset = from;
+      this.hasMoreCatalog.set(false);
+    }
+
+    try {
+      let query = this.supabase
+        .from('products')
+        .select(PUBLIC_PRODUCT_COLS, { count: 'exact' })
+        .eq('active', true);
+
+      if (filters.category && filters.category !== 'All') {
+        query = query.eq('category', filters.category.trim().toLowerCase());
+      }
+
+      const search = filters.query.trim().replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/[\\%_]/g, '\\$&');
+      if (search) {
+        query = query.or(`name.ilike.%${search}%,category.ilike.%${search}%`);
+      }
+      if (filters.maxPrice !== undefined && Number.isFinite(filters.maxPrice) && filters.maxPrice < 99999) {
+        query = query.lte('price', filters.maxPrice);
+      }
+
+      if (filters.sort === 'low') {
+        query = query.order('price', { ascending: true }).order('id', { ascending: false });
+      } else if (filters.sort === 'high') {
+        query = query.order('price', { ascending: false }).order('id', { ascending: false });
+      } else {
+        query = query.order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false });
+      }
+
+      const result = await query.range(from, to);
+      if (result.error) throw new Error(result.error.message);
+      if (requestId !== this.requestId) return;
+
+      const rows = (result.data ?? []) as ProductRow[];
+      const total = result.count ?? rows.length;
+      const ids = rows.map((row) => Number(row.id));
+      const byProduct = await this.fetchPublicVariantsByProductIds(ids);
+      if (requestId !== this.requestId) return;
+
+      const products = rows.map((row) => toProduct(row, byProduct.get(Number(row.id)) ?? []));
+      this.products.set(append ? [...this.products(), ...products] : products);
+      this.catalogTotalCount.set(total);
+      this.catalogOffset = from + rows.length;
+      this.hasMoreCatalog.set(from + rows.length < total);
+      this.syncCartSnapshots(products);
+    } catch (error) {
+      if (requestId === this.requestId) {
+        this.error.set(error instanceof Error ? error.message : 'Could not load products');
+      }
+    } finally {
+      if (requestId === this.requestId) this.loading.set(false);
+    }
+  }
+
+  private syncCartSnapshots(products: Product[]) {
+    if (!products.length || !this.store.cart().length) return;
+    const byId = new Map(products.map((product) => [product.id, product]));
+    this.store.saveCart(
+      this.store.cart().map((item) => ({
+        ...item,
+        product: byId.get(item.product.id) ?? item.product,
+      })),
+    );
+  }
+
+  /** Admin-only: loads exact stock, threshold overrides, and per-size images from product_variants. */
+  async loadAdminStock(productIds?: number[]) {
+    const ids = [
+      ...new Set(
+        (productIds ?? this.products().map((product) => product.id)).filter(
+          (id) => Number.isSafeInteger(id) && id > 0,
+        ),
+      ),
+    ];
+    if (!ids.length) return;
+    const limit = Math.max(200, ids.length * 50);
+
+    let rows: Array<{
+      id: number | string;
+      product_id: number | string;
+      size: string;
+      color: string;
+      stock: number | string;
+      active: boolean;
+      low_stock_threshold?: number | null;
+      image?: string | null;
+    }> = [];
+
+    const withAll = await this.supabase
+      .from('product_variants')
+      .select('id,product_id,size,color,stock,active,low_stock_threshold,image')
+      .in('product_id', ids)
+      .order('id')
+      .limit(limit);
+
+    if (!withAll.error) {
+      rows = withAll.data ?? [];
+    } else {
+      const fallback = await this.supabase
+        .from('product_variants')
+        .select('id,product_id,size,color,stock,active,low_stock_threshold')
+        .in('product_id', ids)
+        .order('id')
+        .limit(limit);
+      if (fallback.error) throw new Error(fallback.error.message);
+      rows = fallback.data ?? [];
+    }
+
+    const idSet = new Set(ids);
+    const byProduct = new Map<number, Product['variants']>();
+    for (const row of rows) {
+      const list = byProduct.get(Number(row.product_id)) ?? [];
+      list.push({
+        id: Number(row.id),
+        size: row.size,
+        color: row.color,
+        stock: Number(row.stock),
+        active: row.active,
+        available: row.active && Number(row.stock) > 0,
+        image: row.image ?? null,
+        lowStockThreshold: row.low_stock_threshold ?? null,
+      });
+      byProduct.set(Number(row.product_id), list);
+    }
+    this.products.update((items) =>
+      items.map((product) => {
+        if (!idSet.has(product.id)) return product;
+        const variants = byProduct.get(product.id) ?? [];
+        return {
+          ...product,
+          variants,
+          stock: variants.reduce((sum, variant) => sum + (variant.active ? (variant.stock ?? 0) : 0), 0),
+        };
+      }),
+    );
+  }
+
+  async loadRecentStockAlerts(limit = 20) {
+    const { data, error } = await this.supabase
+      .from('stock_alerts')
+      .select('id,variant_id,label,kind,stock_after,threshold,status,attempts,last_error,created_at,sent_at')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(limit);
+    if (error) {
+      this.recentStockAlerts.set([]);
+      return;
+    }
+    this.recentStockAlerts.set((data ?? []) as StockAlertItem[]);
+  }
+
+  async loadAdminCatalogPage(active: 'all' | 'active' | 'inactive' = 'all', append = false) {
+    const requestId = ++this.requestId;
+    const offset = append ? this.adminCatalogOffset : 0;
+    this.loading.set(true);
+    this.error.set('');
+    if (!append) {
+      this.adminCatalogOffset = 0;
+      this.hasMoreAdminCatalog.set(false);
+    }
+    try {
+      let query = this.supabase.from('products').select(PUBLIC_PRODUCT_COLS);
+      if (active !== 'all') query = query.eq('active', active === 'active');
+      const result = await query.order('id', { ascending: false }).range(offset, offset + this.adminPageSize - 1);
+      if (result.error) throw new Error(result.error.message);
+      if (requestId !== this.requestId) return;
+      const rows = (result.data ?? []) as ProductRow[];
+      const ids = rows.map((row) => Number(row.id));
+      const variants = await this.fetchPublicVariantsByProductIds(ids);
+      const products = rows.map((row) => toProduct(row, variants.get(Number(row.id)) ?? []));
+      this.products.set(append ? [...this.products(), ...products] : products);
+      this.adminCatalogOffset = offset + rows.length;
+      this.hasMoreAdminCatalog.set(rows.length === this.adminPageSize);
+      await this.loadAdminStock(ids);
+    } catch (error) {
+      if (requestId === this.requestId) {
+        this.error.set(error instanceof Error ? error.message : 'Could not load admin products');
+      }
+    } finally {
+      if (requestId === this.requestId) this.loading.set(false);
+    }
+  }
+
+  async create(input: ProductWriteInput): Promise<number> {
+    const payload = {
+      name: input.name.trim(),
+      category: input.category.trim().toLowerCase(),
+      price: Number(input.price.toFixed(2)),
+      old_price: input.old_price != null ? Number(input.old_price.toFixed(2)) : null,
+      badge: input.badge ?? (input.old_price && input.old_price > input.price ? 'Offer' : null),
+      description: input.description.trim(),
+      colors: input.colors?.length ? input.colors : [INTERNAL_NEUTRAL_COLOR],
+      sizes: input.sizes,
+      image: input.image ?? null,
+      active: input.active ?? true,
+    };
+    const { data, error } = await this.supabase.from('products').insert(payload).select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Product creation was not authorized');
+    return Number(data[0].id);
+  }
+
+  async applyDiscount(productId: number, salePrice: number, originalPrice: number) {
+    if (!Number.isFinite(salePrice) || salePrice <= 0) {
+      throw new Error('Sale price must be greater than 0');
+    }
+    if (!Number.isFinite(originalPrice) || originalPrice <= salePrice) {
+      throw new Error('Original price must be higher than the discounted price');
+    }
+    const { data, error } = await this.supabase
+      .from('products')
+      .update({
+        price: Number(salePrice.toFixed(2)),
+        old_price: Number(originalPrice.toFixed(2)),
+        badge: 'Offer',
+      })
+      .eq('id', productId)
+      .select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Discount update was not authorized or product not found');
+  }
+
+  async removeDiscount(productId: number, restoredPrice: number) {
+    if (!Number.isFinite(restoredPrice) || restoredPrice <= 0) {
+      throw new Error('Restored price must be greater than 0');
+    }
+    const { data, error } = await this.supabase
+      .from('products')
+      .update({
+        price: Number(restoredPrice.toFixed(2)),
+        old_price: null,
+        badge: null,
+      })
+      .eq('id', productId)
+      .select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Discount removal was not authorized or product not found');
+  }
+
+  private extractStoragePath(url: string | null | undefined): string | null {
+    if (!url) return null;
+    const marker = '/storage/v1/object/public/product-images/';
+    const index = url.indexOf(marker);
+    if (index === -1) return null;
+    const path = url.slice(index + marker.length).split('?')[0];
+    return path || null;
+  }
+
+  async deleteStorageImage(url: string | null | undefined) {
+    const path = this.extractStoragePath(url);
+    if (!path) return;
+    try {
+      await this.supabase.storage.from('product-images').remove([path]);
+    } catch {
+      // Best-effort cleanup so missing storage objects do not block catalog updates.
+    }
+  }
+
+  async update(id: number, input: Partial<ProductWriteInput>) {
+    let oldImage: string | null = null;
+    if (input.image) {
+      const existing = await this.supabase.from('products').select('image').eq('id', id).maybeSingle();
+      oldImage = existing.data?.image ?? null;
+    }
+    const patch: Record<string, unknown> = {};
+    if (input.name !== undefined) patch['name'] = input.name.trim();
+    if (input.category !== undefined) patch['category'] = input.category.trim().toLowerCase();
+    if (input.price !== undefined) patch['price'] = Number(input.price.toFixed(2));
+    if (input.old_price !== undefined) {
+      patch['old_price'] = input.old_price != null ? Number(input.old_price.toFixed(2)) : null;
+      if (input.badge === undefined) {
+        patch['badge'] =
+          input.old_price != null && input.price !== undefined && input.old_price > input.price
+            ? 'Offer'
+            : null;
+      }
+    }
+    if (input.badge !== undefined) patch['badge'] = input.badge;
+    if (input.description !== undefined) patch['description'] = input.description.trim();
+    if (input.sizes !== undefined) patch['sizes'] = input.sizes;
+    if (input.colors !== undefined) {
+      patch['colors'] = input.colors.length ? input.colors : [INTERNAL_NEUTRAL_COLOR];
+    }
+    if (input.image !== undefined) patch['image'] = input.image;
+    if (input.active !== undefined) patch['active'] = input.active;
+
+    const { data, error } = await this.supabase.from('products').update(patch).eq('id', id).select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Update failed: not allowed or product not found');
+    if (input.image && oldImage && oldImage !== input.image) {
+      await this.deleteStorageImage(oldImage);
+    }
+  }
+
+  async remove(id: number) {
+    const existing = await this.supabase.from('products').select('image').eq('id', id).maybeSingle();
+    const oldImage = existing.data?.image ?? null;
+    const { data, error } = await this.supabase.from('products').delete().eq('id', id).select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Delete was not authorized or the product was not found');
+    await this.deleteStorageImage(oldImage);
+  }
+
+  async setActive(id: number, active: boolean) {
+    const { data, error } = await this.supabase.from('products').update({ active }).eq('id', id).select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Product status update was not authorized or product was not found');
+  }
+
+  async loadProduct(id: number) {
+    if (!Number.isSafeInteger(id) || id < 1) return null;
+    const { data, error } = await this.supabase
+      .from('products')
+      .select(PUBLIC_PRODUCT_COLS)
+      .eq('id', id)
+      .eq('active', true)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    const variantsMap = await this.fetchPublicVariantsByProductIds([id]);
+    return toProduct(data as ProductRow, variantsMap.get(id) ?? []);
+  }
+
+  async refreshCartProducts() {
+    const current = this.store.cart();
+    const productIds = [...new Set(current.map((item) => item.product.id))];
+    const latest = await Promise.all(productIds.map(async (id) => [id, await this.loadProduct(id)] as const));
+    const byId = new Map(latest);
+    this.store.saveCart(
+      current.map((item) => ({
+        ...item,
+        product: byId.get(item.product.id) ?? { ...item.product, active: false },
+      })),
+    );
+  }
+
+  async setVariantStock(id: number, stock: number) {
+    if (!Number.isInteger(stock) || stock < 0) throw new Error('Stock must be a whole number of 0 or greater.');
+    const { data, error } = await this.supabase
+      .from('product_variants')
+      .update({ stock, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id,product_id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Stock update was not authorized or variant was not found');
+    const affectedProductId = Number(data[0].product_id);
+    await Promise.all([
+      this.loadAdminStock(Number.isSafeInteger(affectedProductId) ? [affectedProductId] : undefined),
+      this.loadRecentStockAlerts(),
+    ]);
+  }
+
+  async setVariantThreshold(id: number, threshold: number | null) {
+    if (threshold !== null && (!Number.isInteger(threshold) || threshold < 0 || threshold > 10000)) {
+      throw new Error('Alert threshold override must be blank or a whole number between 0 and 10,000');
+    }
+    const { data, error } = await this.supabase
+      .from('product_variants')
+      .update({ low_stock_threshold: threshold, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id,product_id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Threshold update was not authorized or variant was not found');
+    const affectedProductId = Number(data[0].product_id);
+    await this.loadAdminStock(Number.isSafeInteger(affectedProductId) ? [affectedProductId] : undefined);
+  }
+
+  async setVariantActive(id: number, active: boolean) {
+    const { data, error } = await this.supabase.from('product_variants').update({ active }).eq('id', id).select('id,product_id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Variant update was not authorized or variant was not found');
+    const affectedProductId = Number(data[0].product_id);
+    await this.loadAdminStock(Number.isSafeInteger(affectedProductId) ? [affectedProductId] : undefined);
+  }
+
+  async setVariantImage(id: number, imageUrl: string | null, previousImage?: string | null) {
+    const { data, error } = await this.supabase
+      .from('product_variants')
+      .update({ image: imageUrl, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id,product_id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Variant image update was not authorized or variant was not found');
+    if (previousImage && previousImage !== imageUrl) {
+      await this.deleteStorageImage(previousImage);
+    }
+    const affectedProductId = Number(data[0].product_id);
+    await this.loadAdminStock(Number.isSafeInteger(affectedProductId) ? [affectedProductId] : undefined);
+  }
+
+  private async matchesImageMagicBytes(file: File, mimeType: string): Promise<boolean> {
+    const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (mimeType === 'image/jpeg') {
+      return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    }
+    if (mimeType === 'image/png') {
+      const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+      return bytes.length >= 8 && sig.every((b, i) => bytes[i] === b);
+    }
+    if (mimeType === 'image/webp') {
+      const text = String.fromCharCode(...bytes.slice(0, 12));
+      return text.startsWith('RIFF') && text.slice(8, 12) === 'WEBP';
+    }
+    if (mimeType === 'image/avif') {
+      const text = String.fromCharCode(...bytes.slice(0, 12));
+      return text.slice(4, 8) === 'ftyp' && (text.slice(8, 12) === 'avif' || text.slice(8, 12) === 'avis');
+    }
+    return false;
+  }
+
+  async uploadImage(file: File): Promise<string> {
+    const allowedTypes: Record<string, string> = {
+      'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif',
+    };
+    const ext = allowedTypes[file.type];
+    if (!ext) throw new Error('Please choose a JPEG, PNG, WebP, or AVIF image.');
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error('Image file size must be under 5 MB.');
+    if (!(await this.matchesImageMagicBytes(file, file.type))) {
+      throw new Error('File content does not match the selected image format');
+    }
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const { error } = await this.supabase.storage.from('product-images').upload(path, file, { contentType: file.type });
+    if (error) throw new Error(error.message);
+    return this.supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+  }
+}

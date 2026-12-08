@@ -1,0 +1,390 @@
+<div class="container orders-page">
+  @if (auth.isAdmin()) {
+    <nav class="admin-tabs" aria-label="Admin sections">
+      <a routerLink="/admin" [queryParams]="{}" class="admin-tab">Products</a>
+      <a routerLink="/admin" [queryParams]="{ tab: 'bundles' }" class="admin-tab">Bundles</a>
+      <a routerLink="/admin/statistics" class="admin-tab">Statistics</a>
+      <a routerLink="/orders" class="admin-tab is-active" aria-current="page">Orders</a>
+      <a routerLink="/admin/settings" class="admin-tab">Settings</a>
+    </nav>
+  } @else {
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span class="crumb-current">Orders</span>
+    </nav>
+  }
+
+  <header class="orders-head">
+    <div>
+      <h1>{{ auth.isAdmin() ? 'Store Orders' : 'My Orders' }}</h1>
+      <p>{{ store.orders().length }} {{ store.orders().length === 1 ? 'order' : 'orders' }} loaded</p>
+    </div>
+    <button class="ui-btn ui-btn-secondary ui-btn-sm" type="button" (click)="auth.signOut()">
+      Sign out
+    </button>
+  </header>
+
+  @if (auth.isAdmin()) {
+    <section class="ui-card admin-summary-panel" aria-label="Order dashboard">
+      <div class="dashboard-head">
+        <div>
+          <h2>Store Snapshot</h2>
+          <p class="dashboard-note">Confirmed revenue counts non-cancelled orders marked manually confirmed.</p>
+        </div>
+        <div class="dashboard-controls">
+          <label class="threshold-inline">
+            <span>Low-stock &le;</span>
+            <input
+              class="ui-input threshold-input"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="e.g. 5"
+              [value]="lowStockThreshold()"
+              (input)="lowStockThreshold.set($any($event.target).value)"
+            />
+          </label>
+          <button
+            class="ui-btn ui-btn-secondary ui-btn-sm"
+            type="button"
+            [disabled]="store.dashboardLoading()"
+            (click)="loadDashboard()"
+          >
+            {{ store.dashboardLoading() ? 'Loading…' : 'Refresh snapshot' }}
+          </button>
+        </div>
+      </div>
+
+      @if (store.dashboardError()) {
+        <div class="ui-state-box is-error inline-alert" role="alert">{{ store.dashboardError() }}</div>
+      }
+
+      @if (store.adminDashboard(); as stats) {
+        <div class="snapshot-kpis">
+          <article class="kpi-tile">
+            <small>Total orders</small>
+            <strong>{{ stats.total_orders }}</strong>
+          </article>
+          <article class="kpi-tile">
+            <small>Pending orders</small>
+            <strong>{{ stats.pending_orders }}</strong>
+          </article>
+          <article class="kpi-tile">
+            <small>Completed orders</small>
+            <strong>{{ stats.completed_orders }}</strong>
+          </article>
+          <article class="kpi-tile">
+            <small>Confirmed revenue</small>
+            <strong>{{ storeConfig.currencyCode() }} {{ stats.eligible_revenue | number }}</strong>
+          </article>
+        </div>
+
+        <div class="snapshot-lists">
+          <div class="snapshot-col">
+            <h3>Recent orders</h3>
+            @for (recent of stats.recent_orders; track recent.id) {
+              <p class="snapshot-row">
+                <strong>{{ recent.public_code || ('#' + recent.id) }}</strong> <small>(#{{ recent.id }})</small> · {{ recent.status }} · {{ paymentLabel(recent.payment_status) }} ·
+                <span>{{ storeConfig.currencyCode() }} {{ recent.total | number }}</span>
+              </p>
+            } @empty {
+              <p class="dashboard-note">No recent orders yet.</p>
+            }
+          </div>
+
+          <div class="snapshot-col">
+            <h3>Low-stock variants</h3>
+            @if (stats.low_stock_threshold === null) {
+              <p class="dashboard-note">Enter a low-stock threshold above and refresh to list affected variants.</p>
+            } @else {
+              <p class="dashboard-note">
+                {{ stats.low_stock_count }} package {{ stats.low_stock_count === 1 ? 'size' : 'sizes' }} at or below {{ stats.low_stock_threshold }} units.
+              </p>
+              @for (variant of stats.low_stock_variants; track variant.id) {
+                <p class="snapshot-row">
+                  Product #{{ variant.product_id }} · {{ formatScoopSize(variant.size) }} ·
+                  <strong>{{ variant.stock }} left</strong>
+                </p>
+              }
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    <div class="ui-card order-filters">
+      <div class="ui-search order-search-field">
+        <input
+          type="search"
+          aria-label="Search orders"
+          placeholder="Search order code, ID, email, or phone…"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+          (keyup.enter)="reloadOrders()"
+        />
+        <button type="button" class="ui-search-btn" (click)="reloadOrders()" aria-label="Search orders">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+        </button>
+      </div>
+
+      <select
+        class="ui-select filter-select"
+        aria-label="Filter order status"
+        [value]="statusFilter()"
+        (change)="statusFilter.set($any($event.target).value); reloadOrders()"
+      >
+        <option value="">All order statuses</option>
+        <option>Processing</option>
+        <option>Shipped</option>
+        <option>Delivered</option>
+        <option>Cancelled</option>
+      </select>
+
+      <select
+        class="ui-select filter-select"
+        aria-label="Filter payment status"
+        [value]="paymentFilter()"
+        (change)="paymentFilter.set($any($event.target).value); reloadOrders()"
+      >
+        <option value="">All payment statuses</option>
+        <option value="pending">Pending</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="failed">Failed</option>
+      </select>
+
+      <button class="ui-btn ui-btn-secondary ui-btn-sm" type="button" (click)="reloadOrders()">
+        Apply
+      </button>
+    </div>
+  }
+
+  @if (actionError()) {
+    <div class="ui-state-box is-error inline-alert" role="alert">{{ actionError() }}</div>
+  }
+
+  @if (store.ordersLoading() && !store.orders().length) {
+    <div class="orders-list" aria-busy="true" aria-label="Loading orders">
+      @for (slot of [1, 2, 3]; track slot) {
+        <div class="ui-card order-skeleton-card">
+          <div class="ui-skeleton skel-top"></div>
+          <div class="ui-skeleton skel-mid"></div>
+          <div class="ui-skeleton skel-bot"></div>
+        </div>
+      }
+    </div>
+  } @else if (store.ordersError()) {
+    <div class="ui-state-box is-error empty-orders" role="alert">
+      <h2>Orders could not be loaded</h2>
+      <p>{{ store.ordersError() }}</p>
+      <button class="ui-btn ui-btn-primary" type="button" (click)="store.loadOrders()">Try again</button>
+    </div>
+  } @else if (store.orders().length) {
+    <div class="orders-list">
+      @for (order of store.orders(); track order.id) {
+        <article class="ui-card order-card">
+          <div class="order-card-top">
+            <div class="meta-cell">
+              <small>Order reference</small>
+              <strong>{{ order.publicCode || '—' }}@if (auth.isAdmin()) { <small class="internal-order-id">(#{{ order.id }})</small> }</strong>
+            </div>
+            <div class="meta-cell">
+              <small>Placed on</small>
+              <strong>{{ order.date || '—' }}</strong>
+            </div>
+            <div class="meta-cell">
+              <small>Items</small>
+              <strong>{{ order.items }} {{ order.items === 1 ? 'item' : 'items' }}</strong>
+            </div>
+            <div class="meta-cell">
+              <small>Total</small>
+              <strong>{{ order.currencyCode || storeConfig.currencyCode() }} {{ order.total | number }}</strong>
+            </div>
+            <div class="status-cell">
+              <span class="ui-badge" [class]="statusClass(order.status)">
+                <span class="ui-badge-dot"></span>
+                {{ order.status }}
+              </span>
+            </div>
+          </div>
+
+          <div class="order-payment-strip">
+            <span>Method: <strong>{{ paymentMethodLabel(order.paymentMethod) }}</strong></span>
+            <span>Payment: <strong>{{ paymentLabel(order.paymentStatus) }}</strong></span>
+          </div>
+
+          @if (order.status === 'Cancelled') {
+            <div class="cancelled-strip" role="status">
+              This order has been cancelled.
+            </div>
+          } @else {
+            <div class="order-progress" aria-label="Order fulfillment progress">
+              <div class="step" [class.is-done]="progressIndex(order.status) >= 0">
+                <span class="step-dot"></span>
+                <small>Received</small>
+              </div>
+              <div class="step-bar" [class.is-done]="progressIndex(order.status) >= 1"></div>
+              <div class="step" [class.is-done]="progressIndex(order.status) >= 1">
+                <span class="step-dot"></span>
+                <small>Processing</small>
+              </div>
+              <div class="step-bar" [class.is-done]="progressIndex(order.status) >= 2"></div>
+              <div class="step" [class.is-done]="progressIndex(order.status) >= 2">
+                <span class="step-dot"></span>
+                <small>Shipped</small>
+              </div>
+              <div class="step-bar" [class.is-done]="progressIndex(order.status) >= 3"></div>
+              <div class="step" [class.is-done]="progressIndex(order.status) >= 3">
+                <span class="step-dot"></span>
+                <small>Delivered</small>
+              </div>
+            </div>
+          }
+
+          <details class="order-details">
+            <summary>
+              <span>Order details ({{ order.lines.length }} {{ order.lines.length === 1 ? 'product' : 'products' }})</span>
+              <span class="chevron" aria-hidden="true">&#9662;</span>
+            </summary>
+
+            <div class="details-body">
+              <div class="order-lines">
+                @for (line of order.lines; track line.product.id + ':' + line.size + ':' + line.color) {
+                  <div class="order-line">
+                    <img
+                      [src]="line.product.image || '/images/product-placeholder.svg'"
+                      [alt]="line.product.name"
+                      width="48"
+                      height="58"
+                      loading="lazy"
+                      (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                    />
+                    <div class="line-info">
+                      <a [routerLink]="['/product', line.product.id]" class="line-name">{{ line.product.name }}</a>
+                      <small>{{ formatScoopSize(line.size) }} · Qty {{ line.quantity }}</small>
+                    </div>
+                    <strong class="line-price">
+                      {{ order.currencyCode || storeConfig.currencyCode() }} {{ line.product.price * line.quantity | number }}
+                    </strong>
+                  </div>
+                }
+              </div>
+
+              @if (order.subtotal !== null) {
+                <div class="order-breakdown">
+                  <div>
+                    <span>Subtotal</span>
+                    <span>{{ order.currencyCode || storeConfig.currencyCode() }} {{ order.subtotal | number }}</span>
+                  </div>
+                  @if (order.discount) {
+                    <div class="discount-row">
+                      <span>Discount{{ order.couponCode ? ' (' + order.couponCode + ')' : '' }}</span>
+                      <span>−{{ order.currencyCode || storeConfig.currencyCode() }} {{ order.discount | number }}</span>
+                    </div>
+                  }
+                  <div>
+                    <span>Delivery</span>
+                    <span>{{ order.shippingFee === 0 ? 'Free' : ((order.currencyCode || storeConfig.currencyCode()) + ' ' + (order.shippingFee | number)) }}</span>
+                  </div>
+                </div>
+              }
+
+              @if (shippingInfo(order.shipping); as info) {
+                <div class="order-shipping">
+                  <span class="ship-heading">Delivery address</span>
+                  @if (info.name) { <p><strong>{{ info.name }}</strong></p> }
+                  @if (info.address) { <p>{{ info.address }}</p> }
+                  @if (info.phone || info.email) { <p>{{ info.phone }}{{ info.phone && info.email ? ' · ' : '' }}{{ info.email }}</p> }
+                  @if (info.notes) { <p class="order-notes">Notes: {{ info.notes }}</p> }
+                </div>
+              }
+            </div>
+          </details>
+
+          @if (!auth.isAdmin() && order.status === 'Processing') {
+            <div class="order-actions">
+              <button
+                class="ui-btn ui-btn-danger ui-btn-sm"
+                type="button"
+                [disabled]="!!actionBusy()"
+                (click)="cancelOwnOrder(order.id)"
+              >
+                {{ actionBusy() === order.id ? 'Cancelling…' : 'Cancel order' }}
+              </button>
+            </div>
+          }
+
+          @if (auth.isAdmin()) {
+            <div class="order-actions">
+              @if (order.paymentStatus === 'pending' || order.paymentStatus === 'failed') {
+                <button
+                  class="ui-btn ui-btn-secondary ui-btn-sm"
+                  type="button"
+                  [disabled]="!!actionBusy()"
+                  (click)="updateOrder(order.id, { payment_status: 'confirmed' })"
+                >
+                  Mark payment received
+                </button>
+              }
+              @if (order.status === 'Processing') {
+                <button
+                  class="ui-btn ui-btn-primary ui-btn-sm"
+                  type="button"
+                  [disabled]="!!actionBusy() || !canMarkShipped(order)"
+                  (click)="updateOrder(order.id, { status: 'Shipped' })"
+                >
+                  Mark shipped
+                </button>
+                <button
+                  class="ui-btn ui-btn-danger ui-btn-sm"
+                  type="button"
+                  [disabled]="!!actionBusy() || !canCancel(order)"
+                  (click)="updateOrder(order.id, { status: 'Cancelled' })"
+                >
+                  Cancel order
+                </button>
+              } @else if (order.status === 'Shipped') {
+                <button
+                  class="ui-btn ui-btn-primary ui-btn-sm"
+                  type="button"
+                  [disabled]="!!actionBusy()"
+                  (click)="updateOrder(order.id, { status: 'Delivered' })"
+                >
+                  Mark delivered
+                </button>
+              }
+            </div>
+          }
+        </article>
+      }
+    </div>
+
+    @if (store.ordersHasMore()) {
+      <div class="orders-load-more">
+        <button
+          class="ui-btn ui-btn-secondary"
+          type="button"
+          [disabled]="store.ordersLoading()"
+          (click)="loadMore()"
+        >
+          {{ store.ordersLoading() ? 'Loading…' : 'Load more orders' }}
+        </button>
+      </div>
+    }
+  } @else {
+    <section class="ui-card empty-orders">
+      <div class="empty-orders-icon" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+      </div>
+      <h2>No orders yet</h2>
+      <p>Your confirmed orders and tracking updates will appear here.</p>
+      <a routerLink="/products" class="ui-btn ui-btn-primary">Browse supplements</a>
+    </section>
+  }
+</div>

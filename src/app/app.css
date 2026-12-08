@@ -1,0 +1,112 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--bg-page);
+  color: var(--ink);
+}
+
+:host(.has-demo-banner) {
+  --demo-banner-offset: 44px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  inset-inline-start: 1rem;
+  z-index: 250;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--gold-300);
+  color: #08080a;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  min-height: var(--demo-banner-offset);
+  display: flex;
+  align-items: center;
+  background: var(--obsidian-950);
+  border-bottom: 1px solid var(--header-border);
+  color: var(--white);
+}
+
+.demo-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--demo-banner-offset);
+}
+
+.demo-banner-text {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--white);
+}
+
+.demo-banner-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold-300);
+  flex-shrink: 0;
+}
+
+.demo-banner-close {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin-inline-end: -0.625rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--hero-fg-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.demo-banner-close:hover {
+  color: var(--white);
+}
+
+.demo-banner-close:focus-visible {
+  box-shadow: var(--hero-focus-ring);
+}
+
+app-header {
+  display: block;
+  position: sticky;
+  top: var(--demo-banner-offset, 0px);
+  z-index: 50;
+}
+
+.page-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block: 1.5rem 3.5rem;
+}
+
+@media (max-width: 768px) {
+  .page-content {
+    padding-block: 1rem 2.5rem;
+  }
+}

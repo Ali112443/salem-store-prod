@@ -1,0 +1,151 @@
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <!-- Column 1: Brand -->
+      <div class="footer-brand-col">
+        <a routerLink="/" class="brand" [attr.aria-label]="storeConfig.storeName() + ' home'">
+          <img
+            class="footer-logo"
+            [src]="logoUrl()"
+            [alt]="storeConfig.storeName()"
+            width="36"
+            height="36"
+            loading="lazy"
+          />
+          <span class="brand-name">{{ storeConfig.storeName() }}</span>
+        </a>
+
+        <p class="brand-bio">
+          {{ tagline }} — authentic formulas for strength, recovery, and peak performance.
+        </p>
+
+        @if (contactEmail(); as email) {
+          <a class="contact-link" [href]="'mailto:' + email">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
+            <span>{{ email }}</span>
+          </a>
+        }
+      </div>
+
+      <!-- Column 2: Supplements -->
+      <nav class="footer-col" aria-label="Supplement categories">
+        <h2 class="col-title">Supplements</h2>
+        <a routerLink="/products">All Supplements</a>
+        @for (cat of categories; track cat.value) {
+          <a routerLink="/products" [queryParams]="{ category: cat.value }">{{ cat.label }}</a>
+        }
+      </nav>
+
+      <!-- Column 3: Account -->
+      <nav class="footer-col" aria-label="Account links">
+        <h2 class="col-title">Account</h2>
+        <a routerLink="/profile">My account</a>
+        <a routerLink="/orders">Order history</a>
+        <a routerLink="/wishlist">Wishlist</a>
+        @if (auth.isLoggedIn()) {
+          <button type="button" class="footer-link-btn" (click)="auth.signOut()">Sign out</button>
+        } @else {
+          <a routerLink="/sign-in">Sign in</a>
+        }
+      </nav>
+
+      <!-- Column 4: Assurance -->
+      @if (assuranceItems().length) {
+        <div class="footer-col">
+          <h2 class="col-title">Ordering &amp; Delivery</h2>
+          <ul class="assurance-list">
+            @for (item of assuranceItems(); track item) {
+              <li>
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>{{ item }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <div class="footer-bottom">
+      <p class="copyright">&copy; {{ currentYear }} {{ storeConfig.storeName() }}. All rights reserved.</p>
+
+      @if (storeConfig.currencyCode() || paymentLabels().length) {
+        <div class="footer-badges" aria-label="Accepted payment methods">
+          @if (storeConfig.currencyCode(); as cur) {
+            <span class="pay-pill is-currency">{{ cur }}</span>
+          }
+          @for (label of paymentLabels(); track label) {
+            <span class="pay-pill">{{ label }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (socialLinks().length) {
+      <div class="footer-social-row">
+        <nav class="footer-social" aria-label="Social media links">
+          @for (social of socialLinks(); track social.key) {
+            <a
+              class="social-icon-link"
+              [href]="social.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="social.ariaLabel"
+              [title]="social.label"
+            >
+              @switch (social.key) {
+                @case ('whatsapp') {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"></path>
+                    <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1Zm0 0a5 5 0 0 0 5 5m0 0h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1Z"></path>
+                  </svg>
+                }
+                @case ('tiktok') {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
+                  </svg>
+                }
+                @case ('instagram') {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+                  </svg>
+                }
+                @case ('facebook') {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                  </svg>
+                }
+              }
+            </a>
+          }
+        </nav>
+      </div>
+    }
+  </div>
+</footer>

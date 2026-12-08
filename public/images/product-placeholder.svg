@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Product image unavailable">
+  <rect width="800" height="1000" fill="#131a1d"/>
+  <path d="M250 340h300l90 470H160l90-470Z" fill="#1f3035" stroke="#6fbdc4" stroke-width="8"/>
+  <path d="M315 340a85 85 0 0 1 170 0" fill="none" stroke="#6fbdc4" stroke-width="8"/>
+  <text x="400" y="900" fill="#d5eef0" font-family="Arial,sans-serif" font-size="28" text-anchor="middle" letter-spacing="5">SPIDER STORE</text>
+</svg>
