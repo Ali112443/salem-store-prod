@@ -1,0 +1,322 @@
+diff --git a/src/app/checkout/checkout.css b/src/app/checkout/checkout.css
+index 4ce278e..1f4f599 100644
+--- a/src/app/checkout/checkout.css
++++ b/src/app/checkout/checkout.css
+@@ -415,6 +415,12 @@
+     padding-bottom: 5.5rem;
+   }
+ 
++  /* One Place order button on mobile: the sticky bar is the thumb-reachable
++     action, so the duplicate inside the summary card is hidden. */
++  .summary-card .ui-btn-block {
++    display: none;
++  }
++
+   .checkout-layout {
+     grid-template-columns: 1fr;
+     gap: 1.25rem;
+diff --git a/src/app/checkout/checkout.ts b/src/app/checkout/checkout.ts
+index caa97da..a1c802a 100644
+--- a/src/app/checkout/checkout.ts
++++ b/src/app/checkout/checkout.ts
+@@ -8,6 +8,13 @@ import { PaymentMethod, StoreConfigService } from '../store-config.service';
+ import { environment } from '../../environments/environment';
+ import { formatScoopSize } from '../supplement-catalog';
+ 
++/**
++ * STORE WHATSAPP NUMBER: where a customer is sent right after placing an order.
++ * Digits only, international format, no "+" and no spaces (e.g. '201019113718').
++ * Leave it as '' to fall back to the number saved in the store settings.
++ */
++const STORE_WHATSAPP_NUMBER = '201019113718';
++
+ function normalizeWhatsappRecipient(raw: string | null | undefined): string {
+   const trimmed = (raw ?? '').trim();
+   if (!trimmed || /x{2,}/i.test(trimmed)) return '';
+@@ -117,11 +124,18 @@ export class Checkout implements OnInit {
+         order.currencyCode || this.storeConfig.currencyCode(),
+       );
+       const whatsappNumber = normalizeWhatsappRecipient(
+-        this.storeConfig.config()?.whatsapp_number || environment.whatsappNumber,
++        STORE_WHATSAPP_NUMBER ||
++          this.storeConfig.config()?.whatsapp_number ||
++          environment.whatsappNumber,
+       );
+       if (whatsappNumber) {
+         const whatsappMessage = `Order Reference: ${order.publicCode}\n${orderMessage}`;
+-        this.whatsappLink.set(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`);
++        const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
++        this.whatsappLink.set(whatsappLink);
++        // The order is already saved, so send the customer straight to WhatsApp
++        // with the order pre-filled. The confirmation panel stays as the
++        // fallback for when the number is not configured.
++        window.location.assign(whatsappLink);
+       }
+     } catch (error) {
+       this.error.set(error instanceof Error ? error.message : 'Could not place the order. Please try again.');
+diff --git a/src/app/layout/header/header.css b/src/app/layout/header/header.css
+index 259f40b..8ff3114 100644
+--- a/src/app/layout/header/header.css
++++ b/src/app/layout/header/header.css
+@@ -4,7 +4,7 @@
+ 
+ .site-header {
+   min-height: var(--header-height);
+-  background: #000000;
++  background: var(--header-bg);
+   border-bottom: 0;
+   color: var(--header-text);
+ }
+@@ -62,7 +62,7 @@
+   font-weight: 800;
+   letter-spacing: -0.02em;
+   line-height: 1.1;
+-  color: #f7f6f2;
++  color: var(--header-text);
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+@@ -73,7 +73,7 @@
+   font-weight: 500;
+   letter-spacing: 0.04em;
+   text-transform: uppercase;
+-  color: var(--gold-300);
++  color: var(--accent);
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+@@ -155,7 +155,7 @@
+ 
+ .header-icons .ui-icon-btn:hover:not(:disabled) {
+   background: rgba(226, 177, 93, 0.14);
+-  color: var(--gold-300);
++  color: var(--accent);
+ }
+ 
+ .header-icons .ui-icon-btn:focus-visible {
+@@ -200,20 +200,20 @@
+   width: clamp(170px, 16vw, 232px);
+   min-height: 40px;
+   border-radius: var(--radius-pill);
+-  background: var(--obsidian-900);
++  background: var(--surface-subtle);
+   border: 1px solid rgba(226, 177, 93, 0.32);
+-  color: #f5f5f7;
++  color: var(--ink);
+ }
+ 
+ .header-search input {
+   height: 38px;
+   font-size: 0.84375rem;
+   padding-inline: 0.875rem 0.25rem;
+-  color: #f5f5f7;
++  color: var(--ink);
+ }
+ 
+ .header-search input::placeholder {
+-  color: #9e9c95;
++  color: var(--text-secondary);
+ }
+ 
+ .header-search .ui-search-btn,
+@@ -351,9 +351,9 @@
+ 
+ /* Sticky Category Bar — seamless pure black, zero divider lines, bold pills */
+ .category-bar {
+-  background: #000000;
++  background: var(--header-bg);
+   border-bottom: 0;
+-  color: #f2efe9;
++  color: var(--header-text);
+ }
+ 
+ .category-bar-inner {
+@@ -378,8 +378,8 @@
+   padding: 0.42rem 1.15rem;
+   border-radius: var(--radius-pill);
+   border: 1.5px solid rgba(226, 177, 93, 0.32);
+-  background: rgba(255, 255, 255, 0.055);
+-  color: #f2efe9;
++  background: rgba(226, 177, 93, 0.08);
++  color: var(--header-text);
+   font-size: 0.85rem;
+   font-weight: 700;
+   letter-spacing: 0.015em;
+@@ -396,7 +396,7 @@
+ 
+ .category-bar-link:hover {
+   border-color: #f2c97d;
+-  color: #ffffff;
++  color: var(--header-text);
+   background: rgba(226, 177, 93, 0.16);
+ }
+ 
+diff --git a/src/app/pages/cart/cart.css b/src/app/pages/cart/cart.css
+index 3c53034..3d8349c 100644
+--- a/src/app/pages/cart/cart.css
++++ b/src/app/pages/cart/cart.css
+@@ -328,6 +328,12 @@
+     padding-bottom: 5.5rem;
+   }
+ 
++  /* One Checkout button on mobile: the sticky bar is the thumb-reachable
++     action, so the duplicate inside the summary card is hidden. */
++  .summary-card .ui-btn-block {
++    display: none;
++  }
++
+   .cart-layout {
+     grid-template-columns: 1fr;
+     gap: 1.25rem;
+diff --git a/src/app/pages/footer/footer.css b/src/app/pages/footer/footer.css
+index ea094af..c06f930 100644
+--- a/src/app/pages/footer/footer.css
++++ b/src/app/pages/footer/footer.css
+@@ -51,7 +51,7 @@
+   font-weight: 800;
+   letter-spacing: -0.02em;
+   line-height: 1.1;
+-  color: #f7f6f2;
++  color: var(--footer-text);
+ }
+ 
+ .brand-bio {
+@@ -75,7 +75,7 @@
+ 
+ .contact-link svg {
+   flex-shrink: 0;
+-  color: var(--gold-300);
++  color: var(--accent);
+ }
+ 
+ .contact-link:hover {
+@@ -99,7 +99,7 @@
+   font-weight: 700;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+-  color: var(--gold-300);
++  color: var(--accent);
+ }
+ 
+ .footer-col a,
+@@ -121,7 +121,7 @@
+ 
+ .footer-col a:hover,
+ .footer-link-btn:hover {
+-  color: #ffffff;
++  color: var(--footer-text);
+ }
+ 
+ .footer-col a:focus-visible,
+@@ -148,7 +148,7 @@
+ }
+ 
+ .assurance-list svg {
+-  color: var(--gold-300);
++  color: var(--accent);
+   flex-shrink: 0;
+ }
+ 
+@@ -196,7 +196,7 @@
+   border-radius: var(--radius-pill);
+   border: 1px solid rgba(161, 132, 76, 0.36);
+   background: rgba(226, 177, 93, 0.07);
+-  color: var(--gold-300);
++  color: var(--accent);
+   text-decoration: none;
+   transition:
+     background-color 0.16s ease,
+@@ -232,7 +232,7 @@
+   padding: 0.25rem 0.75rem;
+   border-radius: var(--radius-xs);
+   border: 1px solid rgba(161, 132, 76, 0.26);
+-  background: rgba(255, 255, 255, 0.04);
++  background: rgba(161, 132, 76, 0.06);
+   color: var(--footer-muted);
+   font-size: 0.75rem;
+   font-weight: 500;
+diff --git a/src/app/pages/home/home.css b/src/app/pages/home/home.css
+index b494770..0fa397d 100644
+--- a/src/app/pages/home/home.css
++++ b/src/app/pages/home/home.css
+@@ -70,7 +70,7 @@
+       #000000 0%,
+       transparent 18%,
+       transparent 82%,
+-      var(--bg-page) 100%
++      var(--hero-edge) 100%
+     );
+ }
+ 
+@@ -95,7 +95,7 @@
+       #000000 0%,
+       transparent 18%,
+       transparent 82%,
+-      var(--bg-page) 100%
++      var(--hero-edge) 100%
+     );
+ }
+ 
+@@ -721,9 +721,12 @@
+   text-decoration: none;
+   line-height: 1.35;
+   display: -webkit-box;
+-  -webkit-line-clamp: 2;
++  -webkit-line-clamp: 3;
+   -webkit-box-orient: vertical;
+   overflow: hidden;
++  /* Three lines instead of two: most product names are long enough that two
++     lines ended in an ellipsis in the middle of a word. */
++  overflow-wrap: break-word;
+ }
+ 
+ .card-title:hover {
+diff --git a/src/styles.css b/src/styles.css
+index ad6ba8a..bf213f2 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -90,15 +90,16 @@
+   --alert-badge: #9a5b00;
+   --alert-badge-bg: #fdf3e1;
+ 
+-  /* Shell tokens — pure #000000 header so /brand/splash-logo.png blends seamlessly without a box */
+-  --header-bg: #000000;
+-  --header-text: #f5f5f7;
+-  --header-muted: #c8c8c8;
+-  --header-border: rgba(161, 132, 76, 0.26);
+-  --footer-bg: #070709;
+-  --footer-text: #f5f5f7;
+-  --footer-muted: #a6a49e;
+-  --footer-border: rgba(161, 132, 76, 0.24);
++  /* Shell tokens (light theme). Header and footer follow the page instead of
++     staying black, so light mode is not a dark shell around a light body. */
++  --header-bg: #ffffff;
++  --header-text: #0d0d10;
++  --header-muted: #5c5952;
++  --header-border: #e6e2d8;
++  --footer-bg: #f1efe9;
++  --footer-text: #0d0d10;
++  --footer-muted: #5c5952;
++  --footer-border: #e6e2d8;
+ 
+   /* Hero overlay tokens */
+   --hero-fg: #f7f6f2;
+@@ -108,6 +109,10 @@
+   --hero-glass: rgba(226, 177, 93, 0.1);
+   --hero-glass-hover: rgba(226, 177, 93, 0.18);
+   --hero-bar-bg: rgba(8, 8, 10, 0.85);
++  /* Colour the hero fades into at its bottom edge. The hero artwork is black in
++     both themes, so in light mode it must fade to black, not to the page colour
++     (fading black into cream left a grey band under the hero). */
++  --hero-edge: #000000;
+   --hero-focus-ring: 0 0 0 2px #08080a, 0 0 0 4px var(--gold-300);
+ 
+   /* Radii, shadows & layout metrics */
+@@ -178,6 +183,7 @@ html.dark {
+   --footer-text: #f5f5f7;
+   --footer-muted: #a6a49e;
+   --footer-border: rgba(161, 132, 76, 0.22);
++  --hero-edge: var(--bg-page);
+ 
+   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--gold-300);
+   --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.36);

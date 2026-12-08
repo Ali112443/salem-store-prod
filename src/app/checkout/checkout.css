@@ -415,6 +415,12 @@
     padding-bottom: 5.5rem;
   }
 
+  /* One Place order button on mobile: the sticky bar is the thumb-reachable
+     action, so the duplicate inside the summary card is hidden. */
+  .summary-card .ui-btn-block {
+    display: none;
+  }
+
   .checkout-layout {
     grid-template-columns: 1fr;
     gap: 1.25rem;

@@ -8,6 +8,13 @@ import { PaymentMethod, StoreConfigService } from '../store-config.service';
 import { environment } from '../../environments/environment';
 import { formatScoopSize } from '../supplement-catalog';
 
+/**
+ * STORE WHATSAPP NUMBER: where a customer is sent right after placing an order.
+ * Digits only, international format, no "+" and no spaces (e.g. '201019113718').
+ * Leave it as '' to fall back to the number saved in the store settings.
+ */
+const STORE_WHATSAPP_NUMBER = '201019113718';
+
 function normalizeWhatsappRecipient(raw: string | null | undefined): string {
   const trimmed = (raw ?? '').trim();
   if (!trimmed || /x{2,}/i.test(trimmed)) return '';
@@ -117,11 +124,18 @@ export class Checkout implements OnInit {
         order.currencyCode || this.storeConfig.currencyCode(),
       );
       const whatsappNumber = normalizeWhatsappRecipient(
-        this.storeConfig.config()?.whatsapp_number || environment.whatsappNumber,
+        STORE_WHATSAPP_NUMBER ||
+          this.storeConfig.config()?.whatsapp_number ||
+          environment.whatsappNumber,
       );
       if (whatsappNumber) {
         const whatsappMessage = `Order Reference: ${order.publicCode}\n${orderMessage}`;
-        this.whatsappLink.set(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`);
+        const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
+        this.whatsappLink.set(whatsappLink);
+        // The order is already saved, so send the customer straight to WhatsApp
+        // with the order pre-filled. The confirmation panel stays as the
+        // fallback for when the number is not configured.
+        window.location.assign(whatsappLink);
       }
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not place the order. Please try again.');

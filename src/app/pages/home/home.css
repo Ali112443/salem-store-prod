@@ -70,7 +70,7 @@
       #000000 0%,
       transparent 18%,
       transparent 82%,
-      var(--bg-page) 100%
+      var(--hero-edge) 100%
     );
 }
 
@@ -95,7 +95,7 @@
       #000000 0%,
       transparent 18%,
       transparent 82%,
-      var(--bg-page) 100%
+      var(--hero-edge) 100%
     );
 }
 
@@ -721,9 +721,12 @@
   text-decoration: none;
   line-height: 1.35;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* Three lines instead of two: most product names are long enough that two
+     lines ended in an ellipsis in the middle of a word. */
+  overflow-wrap: break-word;
 }
 
 .card-title:hover {

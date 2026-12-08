@@ -4,7 +4,7 @@
 
 .site-header {
   min-height: var(--header-height);
-  background: #000000;
+  background: var(--header-bg);
   border-bottom: 0;
   color: var(--header-text);
 }
@@ -62,7 +62,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  color: #f7f6f2;
+  color: var(--header-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -73,7 +73,7 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--gold-300);
+  color: var(--accent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -155,7 +155,7 @@
 
 .header-icons .ui-icon-btn:hover:not(:disabled) {
   background: rgba(226, 177, 93, 0.14);
-  color: var(--gold-300);
+  color: var(--accent);
 }
 
 .header-icons .ui-icon-btn:focus-visible {
@@ -200,20 +200,20 @@
   width: clamp(170px, 16vw, 232px);
   min-height: 40px;
   border-radius: var(--radius-pill);
-  background: var(--obsidian-900);
+  background: var(--surface-subtle);
   border: 1px solid rgba(226, 177, 93, 0.32);
-  color: #f5f5f7;
+  color: var(--ink);
 }
 
 .header-search input {
   height: 38px;
   font-size: 0.84375rem;
   padding-inline: 0.875rem 0.25rem;
-  color: #f5f5f7;
+  color: var(--ink);
 }
 
 .header-search input::placeholder {
-  color: #9e9c95;
+  color: var(--text-secondary);
 }
 
 .header-search .ui-search-btn,
@@ -351,9 +351,9 @@
 
 /* Sticky Category Bar — seamless pure black, zero divider lines, bold pills */
 .category-bar {
-  background: #000000;
+  background: var(--header-bg);
   border-bottom: 0;
-  color: #f2efe9;
+  color: var(--header-text);
 }
 
 .category-bar-inner {
@@ -378,8 +378,8 @@
   padding: 0.42rem 1.15rem;
   border-radius: var(--radius-pill);
   border: 1.5px solid rgba(226, 177, 93, 0.32);
-  background: rgba(255, 255, 255, 0.055);
-  color: #f2efe9;
+  background: rgba(226, 177, 93, 0.08);
+  color: var(--header-text);
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.015em;
@@ -396,7 +396,7 @@
 
 .category-bar-link:hover {
   border-color: #f2c97d;
-  color: #ffffff;
+  color: var(--header-text);
   background: rgba(226, 177, 93, 0.16);
 }
 
