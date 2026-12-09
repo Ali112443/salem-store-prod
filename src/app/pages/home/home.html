@@ -1,79 +1,152 @@
 @if (!catalogOnly()) {
-  @if (bundleService.activeBundles().length > 0) {
+  @let bundlesLoading = bundleService.loading() && bundleService.activeBundles().length === 0;
+  @let hasBundles = bundleService.activeBundles().length > 0;
+
+  @if (bundlesLoading || hasBundles) {
     <div class="container bundles-top-wrap">
-      <section class="featured-section bundles-section" aria-label="Supplement stacks and bundles">
-        <div class="section-head">
+      <section
+        class="featured-section bundles-section"
+        role="region"
+        aria-labelledby="bundles-section-heading"
+      >
+        <div class="section-head bundles-section-head">
           <div>
             <span class="section-eyebrow">Curated Stacks</span>
-            <h2>Supplement Bundles</h2>
+            <h2 id="bundles-section-heading">Supplement Bundles</h2>
           </div>
+
+          @if (hasBundles) {
+            <div class="bundles-nav-controls" aria-label="Supplement bundles scroll controls">
+              <button
+                type="button"
+                class="ui-icon-btn bundles-arrow-btn"
+                [disabled]="!canScrollBundlesPrev()"
+                (click)="scrollBundles(-1)"
+                aria-controls="bundles-scroller"
+                aria-label="Previous supplement bundles"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="ui-icon-btn bundles-arrow-btn"
+                [disabled]="!canScrollBundlesNext()"
+                (click)="scrollBundles(1)"
+                aria-controls="bundles-scroller"
+                aria-label="Next supplement bundles"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          }
         </div>
 
-        <div class="bundles-grid">
-          @for (bundle of bundleService.activeBundles(); track bundle.id) {
-            <article class="ui-card bundle-card">
-              <div class="bundle-media">
-                @if (bundle.image) {
-                  <img
-                    [src]="bundle.image"
-                    [alt]="bundle.name"
-                    width="720"
-                    height="540"
-                    decoding="async"
-                    (error)="$any($event.target).src='/images/product-placeholder.svg'"
-                  />
-                } @else {
-                  <div class="bundle-placeholder" aria-hidden="true">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M16.5 9.4 7.55 4.24"></path>
-                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                      <polyline points="3.29 7 12 12 20.71 7"></polyline>
-                      <line x1="12" x2="12" y1="22" y2="12"></line>
-                    </svg>
-                  </div>
-                }
-                @if (bundle.regularValue > bundle.price) {
-                  <span class="ui-badge card-gold-pill bundle-save-badge">
-                    Save {{ storeConfig.currencyCode() }} {{ bundle.regularValue - bundle.price | number }}
-                  </span>
-                }
-              </div>
-
-              <div class="bundle-body">
-                <div class="bundle-header">
-                  <h3>{{ bundle.name }}</h3>
-                  <div class="bundle-price-row">
-                    <strong>{{ storeConfig.currencyCode() }} {{ bundle.price | number }}</strong>
-                    @if (bundle.regularValue > bundle.price) {
-                      <del>{{ storeConfig.currencyCode() }} {{ bundle.regularValue | number }}</del>
-                    }
+        <div
+          class="bundles-scroller-shell"
+          [class.can-scroll-prev]="hasBundles && canScrollBundlesPrev()"
+          [class.can-scroll-next]="hasBundles && canScrollBundlesNext()"
+        >
+          @if (bundlesLoading) {
+            <div
+              class="bundles-track"
+              aria-busy="true"
+              aria-label="Loading supplement bundles"
+            >
+              @for (slot of bundleSkeletonSlots; track slot) {
+                <div class="ui-card bundle-card bundle-skeleton-card">
+                  <div class="ui-skeleton bundle-media bundle-skeleton-media"></div>
+                  <div class="bundle-body bundle-skeleton-body">
+                    <div class="ui-skeleton skeleton-line lg"></div>
+                    <div class="ui-skeleton skeleton-line sm"></div>
+                    <div class="ui-skeleton skeleton-line md"></div>
+                    <div class="bundle-skeleton-items">
+                      <div class="ui-skeleton bundle-skeleton-pill"></div>
+                      <div class="ui-skeleton bundle-skeleton-pill"></div>
+                    </div>
                   </div>
                 </div>
-
-                @if (bundle.description) {
-                  <p class="bundle-desc">{{ bundle.description }}</p>
-                }
-
-                @if (bundle.items.length > 0) {
-                  <div class="bundle-includes">
-                    <span class="bundle-includes-label">Included supplements</span>
-                    <ul class="bundle-item-list">
-                      @for (item of bundle.items; track item.id) {
-                        <li>
-                          <a [routerLink]="['/product', item.productId]" class="bundle-item-link">
-                            <span class="bundle-item-qty">{{ item.quantity }}×</span>
-                            <span class="bundle-item-name">{{ item.productName }}</span>
-                            @if (item.variantSize) {
-                              <span class="bundle-item-size">{{ formatScoopSize(item.variantSize) }}</span>
-                            }
-                          </a>
-                        </li>
-                      }
-                    </ul>
+              }
+            </div>
+          } @else {
+            <div
+              #bundlesScroller
+              id="bundles-scroller"
+              class="bundles-track"
+              tabindex="0"
+              role="group"
+              aria-label="Scrollable supplement bundles list — use left and right arrow keys to scroll"
+              (scroll)="updateBundlesScrollState()"
+              (keydown)="onBundlesKeydown($event)"
+            >
+              @for (bundle of bundleService.activeBundles(); track bundle.id; let idx = $index) {
+                <article class="ui-card bundle-card">
+                  <div class="bundle-media">
+                    @if (bundle.image) {
+                      <img
+                        [src]="bundle.image"
+                        [alt]="bundleImageAlt(bundle)"
+                        width="1600"
+                        height="500"
+                        [attr.loading]="idx > 1 ? 'lazy' : null"
+                        decoding="async"
+                        (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                      />
+                    } @else {
+                      <div class="bundle-placeholder" aria-hidden="true">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M16.5 9.4 7.55 4.24"></path>
+                          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                          <polyline points="3.29 7 12 12 20.71 7"></polyline>
+                          <line x1="12" x2="12" y1="22" y2="12"></line>
+                        </svg>
+                      </div>
+                    }
                   </div>
-                }
-              </div>
-            </article>
+
+                  <div class="bundle-body">
+                    <div class="bundle-header">
+                      <h3>{{ bundle.name }}</h3>
+                      <div class="bundle-price-row">
+                        <strong>{{ storeConfig.currencyCode() }} {{ bundle.price | number }}</strong>
+                        @if (bundle.regularValue > bundle.price) {
+                          <del>{{ storeConfig.currencyCode() }} {{ bundle.regularValue | number }}</del>
+                          <span class="ui-badge card-gold-pill bundle-save-badge">
+                            Save {{ storeConfig.currencyCode() }} {{ bundle.regularValue - bundle.price | number }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    @if (bundle.description) {
+                      <p class="bundle-desc">{{ bundle.description }}</p>
+                    }
+
+                    @if (bundle.items.length > 0) {
+                      <div class="bundle-includes">
+                        <span class="bundle-includes-label">Included supplements</span>
+                        <ul class="bundle-item-list">
+                          @for (item of bundle.items; track item.id) {
+                            <li>
+                              <a [routerLink]="['/product', item.productId]" class="bundle-item-link">
+                                <span class="bundle-item-qty">{{ item.quantity }}×</span>
+                                <span class="bundle-item-name">{{ item.productName }}</span>
+                                @if (item.variantSize) {
+                                  <span class="bundle-item-size">{{ formatScoopSize(item.variantSize) }}</span>
+                                }
+                              </a>
+                            </li>
+                          }
+                        </ul>
+                      </div>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
           }
         </div>
       </section>
@@ -87,7 +160,7 @@
 
   <section
     class="hero-banner"
-    [class.has-bundles-above]="bundleService.activeBundles().length > 0"
+    [class.has-bundles-above]="bundlesLoading || hasBundles"
     aria-label="Featured supplements banner"
   >
     <div class="hero-spotlight" aria-hidden="true"></div>
@@ -109,13 +182,6 @@
             <div class="hero-actions">
               <a routerLink="/products" class="ui-btn hero-btn-primary">
                 <span>Shop supplements</span>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 12h14"></path>
-                  <path d="m12 5 7 7-7 7"></path>
-                </svg>
-              </a>
-              <a href="#collection" class="ui-btn hero-btn-secondary">
-                <span>Browse catalog</span>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14"></path>
                   <path d="m12 5 7 7-7 7"></path>

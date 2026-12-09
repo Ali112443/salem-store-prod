@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import {
   categoryDisplayLabel,
   cleanStockAlertLabel,
+  computeHorizontalScrollDelta,
+  computeHorizontalScrollMetrics,
   formatScoopSize,
   HERO_COPY,
   INTERNAL_NEUTRAL_COLOR,
@@ -184,5 +186,78 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     ]) {
       expect(existsSync(resolve(process.cwd(), asset))).toBe(true);
     }
+  });
+
+  it('removes hero Browse catalog CTA while keeping Shop supplements and horizontal uncropped bundle scroller', () => {
+    const homeHtml = readFileSync(resolve(process.cwd(), 'src/app/pages/home/home.html'), 'utf8');
+    const homeCss = readFileSync(resolve(process.cwd(), 'src/app/pages/home/home.css'), 'utf8');
+
+    // Hero CTA cleanup
+    expect(homeHtml).not.toContain('Browse catalog');
+    expect(homeHtml).not.toContain('hero-btn-secondary');
+    expect(homeCss).not.toContain('hero-btn-secondary');
+    expect(homeHtml).toContain('Shop supplements');
+    expect(homeHtml).toContain('routerLink="/products"');
+
+    // Horizontal bundle scroller accessibility + uncropped 16:5 media
+    expect(homeHtml).toContain('id="bundles-scroller"');
+    expect(homeHtml).toContain('tabindex="0"');
+    expect(homeHtml).toContain('role="region"');
+    expect(homeHtml).toContain('Previous supplement bundles');
+    expect(homeHtml).toContain('Next supplement bundles');
+    expect(homeHtml).toContain('Included supplements');
+    expect(homeHtml).toContain('bundle-save-badge');
+    expect(homeCss).toContain('scroll-snap-type: x mandatory');
+    expect(homeCss).toContain('aspect-ratio: 16 / 5');
+    expect(homeCss).toContain('object-fit: contain');
+  });
+
+  it('computes horizontal bundle scroller bounds and direction accurately in both LTR and RTL', () => {
+    // LTR: scrollLeft moves from 0 -> 1000
+    expect(computeHorizontalScrollMetrics(0, 1800, 800, false)).toEqual({
+      canScrollPrev: false,
+      canScrollNext: true,
+      maxScroll: 1000,
+    });
+    expect(computeHorizontalScrollMetrics(420, 1800, 800, false)).toEqual({
+      canScrollPrev: true,
+      canScrollNext: true,
+      maxScroll: 1000,
+    });
+    expect(computeHorizontalScrollMetrics(1000, 1800, 800, false)).toEqual({
+      canScrollPrev: true,
+      canScrollNext: false,
+      maxScroll: 1000,
+    });
+
+    // RTL: scrollLeft moves from 0 (right/start) -> -1000 (left/end)
+    expect(computeHorizontalScrollMetrics(0, 1800, 800, true)).toEqual({
+      canScrollPrev: false,
+      canScrollNext: true,
+      maxScroll: 1000,
+    });
+    expect(computeHorizontalScrollMetrics(-420, 1800, 800, true)).toEqual({
+      canScrollPrev: true,
+      canScrollNext: true,
+      maxScroll: 1000,
+    });
+    expect(computeHorizontalScrollMetrics(-1000, 1800, 800, true)).toEqual({
+      canScrollPrev: true,
+      canScrollNext: false,
+      maxScroll: 1000,
+    });
+
+    // Non-overflowing container disables both buttons
+    expect(computeHorizontalScrollMetrics(0, 800, 800, false)).toEqual({
+      canScrollPrev: false,
+      canScrollNext: false,
+      maxScroll: 0,
+    });
+
+    // Deltas follow document direction
+    expect(computeHorizontalScrollDelta(1, 440, false)).toBe(440);
+    expect(computeHorizontalScrollDelta(-1, 440, false)).toBe(-440);
+    expect(computeHorizontalScrollDelta(1, 440, true)).toBe(-440);
+    expect(computeHorizontalScrollDelta(-1, 440, true)).toBe(440);
   });
 });

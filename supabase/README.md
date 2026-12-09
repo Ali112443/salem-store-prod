@@ -12,6 +12,7 @@ The baseline contains **zero** demo products, coupons, users, or client-specific
 | `baseline/01_supplements.sql` | **Supplements store additive baseline** (run after `00_baseline.sql`): adds per-scoop variant `image` exposed via `product_variant_availability`, `spider_store_bundles` + `spider_store_bundle_items` with RLS/grants/audit triggers, HTTPS social link columns on `spider_store_settings`, `old_price > price` offer validation, and pagination index. |
 | `setup_new_client.sql` | Identical copy of `baseline/00_baseline.sql` kept at the root of `supabase/` for backwards compatibility and contract tests. |
 | `bootstrap/first-admin.sql` | One-time manual promotion of the verified store owner account to `role = 'admin'`. Uses `REPLACE_WITH_ADMIN_EMAIL` sentinel. |
+| `bootstrap/shipping-areas-egypt.sql` | **Optional** idempotent seed of the 28 Egyptian delivery areas (27 governorates with Gharbia split into Tanta and El Mahalla El Kubra), all inserted with `delivery_fee = 0.00` and `active = false` (`ON CONFLICT (code) DO NOTHING`) so the owner can set real fees and activate areas in `/admin/settings`. |
 | `bootstrap/cron-expire-unpaid.sql` | **Optional** `pg_cron` schedule (`*/15 * * * *`) for `public.expire_unpaid_orders()`. Not part of the main run order; requires `pg_cron` enabled first. |
 | `tests/post_install_security_check.sql` | **Read-only** post-install security audit: verifies RLS on all 14 tables, `anon` column grants, function execute ACLs, live `SET LOCAL ROLE anon` allow/deny checks, `security_invoker` views, and storage bucket/policies. |
 | `tests/supplements_phase1_model.sql` | Rollback-scoped (`BEGIN ... ROLLBACK`) test suite verifying scoop variants, variant `image` view exposure, stock hiding, bundles RLS/audit, social URL checks, and pagination counts. |
@@ -34,7 +35,9 @@ On a **new, empty** Supabase project, execute in the SQL Editor:
 4. **`supabase/bootstrap/first-admin.sql`** — replace `REPLACE_WITH_ADMIN_EMAIL` with the owner's verified email and run once.
 5. **`supabase/tests/post_install_security_check.sql`** *(read-only, can also be run right after Step 2)* — run all sections `(a)` through `(f)` and confirm every output matches its `-- EXPECTED:` comment, including `NOTICE: [PASS] All anon allow/deny runtime checks succeeded`.
 
-*(Optional, separate from main run order)*: Enable `pg_cron` under **Database -> Extensions**, then run `supabase/bootstrap/cron-expire-unpaid.sql`.
+*(Optional, separate from main run order)*:
+- Run `supabase/bootstrap/shipping-areas-egypt.sql` to pre-load the 28 Egyptian delivery areas (`delivery_fee = 0.00`, `active = false`), then set each fee and activate served areas from `/admin/settings`.
+- Enable `pg_cron` under **Database -> Extensions**, then run `supabase/bootstrap/cron-expire-unpaid.sql`.
 
 ### Step 2 — Supabase Auth Settings to Check
 In the Supabase Dashboard under **Authentication**:

@@ -7,6 +7,10 @@ import { DecimalPipe } from '@angular/common';
 import { PaymentMethod, StoreConfigService } from '../store-config.service';
 import { environment } from '../../environments/environment';
 import { formatScoopSize } from '../supplement-catalog';
+import {
+  buildOrderWhatsAppLink,
+  normalizeWhatsappRecipient,
+} from '../whatsapp-order-message';
 
 /**
  * STORE WHATSAPP NUMBER: where a customer is sent right after placing an order.
@@ -14,16 +18,6 @@ import { formatScoopSize } from '../supplement-catalog';
  * Leave it as '' to fall back to the number saved in the store settings.
  */
 const STORE_WHATSAPP_NUMBER = '201019113718';
-
-function normalizeWhatsappRecipient(raw: string | null | undefined): string {
-  const trimmed = (raw ?? '').trim();
-  if (!trimmed || /x{2,}/i.test(trimmed)) return '';
-  const digits = trimmed.replace(/\D/g, '');
-  if (digits.length < 10) return '';
-  if (/^01[0125]\d{8}$/.test(digits)) return `2${digits}`;
-  if (digits.startsWith('00')) return digits.slice(2);
-  return digits;
-}
 
 @Component({
   imports: [ReactiveFormsModule, DecimalPipe, RouterLink],
@@ -114,28 +108,47 @@ export class Checkout implements OnInit {
       this.orderId.set(order.id);
       this.orderCode.set(order.publicCode);
       this.confirmedTotal.set(order.total);
-      this.confirmedCurrency.set(order.currencyCode || this.storeConfig.currencyCode());
+      const effectiveCurrency = order.currencyCode || this.storeConfig.currencyCode();
+      this.confirmedCurrency.set(effectiveCurrency);
       this.complete.set(true);
-      const orderMessage = this.buildWhatsAppMessage(
-        checkoutDetails,
-        order.lines,
-        order.total,
-        selectedPaymentMethod,
-        order.currencyCode || this.storeConfig.currencyCode(),
-      );
+
       const whatsappNumber = normalizeWhatsappRecipient(
         STORE_WHATSAPP_NUMBER ||
           this.storeConfig.config()?.whatsapp_number ||
           environment.whatsappNumber,
       );
-      if (whatsappNumber) {
-        const whatsappMessage = `Order Reference: ${order.publicCode}\n${orderMessage}`;
-        const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
-        this.whatsappLink.set(whatsappLink);
+      const waResult = buildOrderWhatsAppLink(whatsappNumber, {
+        storeName: this.storeConfig.storeName(),
+        publicCode: order.publicCode,
+        customerFirstName: checkoutDetails.firstName,
+        customerLastName: checkoutDetails.lastName,
+        phone: checkoutDetails.phone,
+        areaCode: checkoutDetails.governorate,
+        areaName: this.selectedAreaName(checkoutDetails.governorate),
+        city: checkoutDetails.city,
+        address: checkoutDetails.address,
+        notes: checkoutDetails.notes,
+        lines: order.lines.map((line) => ({
+          name: line.product.name,
+          size: line.size,
+          quantity: line.quantity,
+          unitPrice: line.product.price,
+        })),
+        subtotal: order.subtotal,
+        discount: order.discount,
+        couponCode: order.couponCode,
+        shippingFee: order.shippingFee,
+        total: order.total,
+        currencyCode: effectiveCurrency,
+        paymentMethod: selectedPaymentMethod,
+      });
+
+      if (waResult) {
+        this.whatsappLink.set(waResult.url);
         // The order is already saved, so send the customer straight to WhatsApp
-        // with the order pre-filled. The confirmation panel stays as the
-        // fallback for when the number is not configured.
-        window.location.assign(whatsappLink);
+        // with the Arabic order summary pre-filled. The confirmation panel stays
+        // as the fallback when the number is not configured or popup/redirect is cancelled.
+        window.location.assign(waResult.url);
       }
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not place the order. Please try again.');
@@ -145,40 +158,6 @@ export class Checkout implements OnInit {
     }
   }
 
-  private buildWhatsAppMessage(
-    details: ReturnType<typeof this.form.getRawValue>,
-    cart: CartItem[],
-    orderTotal: number,
-    paymentMethod: PaymentMethod,
-    currencyCode: string,
-  ): string {
-    const paymentName = paymentMethod === 'instapay' ? 'InstaPay'
-      : paymentMethod === 'vodafone_cash' ? 'Vodafone Cash' : 'Cash on Delivery';
-    const products = cart
-      .map(
-        ({ product, quantity, size }) =>
-          `• ${product.name}${size ? ' (' + formatScoopSize(size) + ')' : ''} × ${quantity} — ${currencyCode} ${product.price * quantity}`,
-      )
-      .join('\n');
-
-    return [
-      `New Order — ${this.storeConfig.storeName()}`,
-      `Name: ${details.firstName} ${details.lastName}`,
-      `Phone: ${details.phone}`,
-      `Email: ${details.email}`,
-      `Address: ${details.address}, ${details.city}, ${this.selectedAreaName(details.governorate)}`,
-      `Payment: ${paymentName}`,
-      paymentMethod === 'cash_on_delivery' ? 'Payment due on delivery.' : `Payment status: ${this.paymentStatusLabel(paymentMethod)}`,
-      'Items:',
-      products,
-      `Total: ${currencyCode} ${orderTotal}`,
-      details.notes ? `Notes: ${details.notes}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-  }
-
-  paymentStatusLabel(method: PaymentMethod) { return method === 'cash_on_delivery' ? 'Due on delivery' : 'Pending verification'; }
   /** Returns the human-readable area name for a given code, falling back to the code itself. */
   selectedAreaName(code: string): string {
     return this.storeConfig.areas().find((a) => a.code === code)?.name ?? code;
@@ -203,10 +182,19 @@ export class Checkout implements OnInit {
     return variantImg || item.product.image || '/images/product-placeholder.svg';
   }
   orderPaymentStatus() {
-    const status = this.store.orders().find((order) => order.id === this.orderId())?.paymentStatus;
+    const order = this.store.orders().find((item) => item.id === this.orderId());
+    const status = order?.paymentStatus;
+    const method = order?.paymentMethod ?? this.paymentMethod();
     if (status === 'confirmed') return 'confirmed by the store';
     if (status === 'failed') return 'failed / cancelled';
-    return 'pending confirmation';
+    if (method === 'cash_on_delivery') return 'due on delivery';
+    return 'pending transfer confirmation';
   }
-  
+
+  paymentMethodDisplay(method: PaymentMethod | string | null | undefined): string {
+    if (method === 'instapay') return 'InstaPay';
+    if (method === 'vodafone_cash') return 'Vodafone Cash';
+    if (method === 'cash_on_delivery') return 'Cash on Delivery';
+    return 'Not specified';
+  }
 }

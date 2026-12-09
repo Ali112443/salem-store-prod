@@ -1,4 +1,16 @@
-import { Component, computed, effect, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  input,
+  OnDestroy,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -6,11 +18,13 @@ import { map } from 'rxjs';
 import { StoreService, Product } from '../../store.service';
 import { ProductService } from '../../product.service';
 import { StoreConfigService } from '../../store-config.service';
-import { BundleService } from '../../bundle.service';
+import { BundleService, SupplementBundle } from '../../bundle.service';
 import {
   BRAND_SPLASH_LOGO_PATH,
   CatalogCategoryFilter,
   categoryDisplayLabel,
+  computeHorizontalScrollDelta,
+  computeHorizontalScrollMetrics,
   formatScoopSize,
   HERO_COPY,
   INTERNAL_NEUTRAL_COLOR,
@@ -68,6 +82,10 @@ export class Home implements OnInit, OnDestroy {
   readonly sort = signal('featured');
   readonly maxPrice = signal(99999);
   readonly skeletonSlots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  readonly bundleSkeletonSlots = [1, 2, 3];
+  readonly bundlesScroller = viewChild<ElementRef<HTMLElement>>('bundlesScroller');
+  readonly canScrollBundlesPrev = signal(false);
+  readonly canScrollBundlesNext = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly totalCount = computed(() => this.productService.catalogTotalCount());
@@ -124,6 +142,17 @@ export class Home implements OnInit, OnDestroy {
     effect(() => {
       const q = this.urlQuery();
       this.queryInput.set(q);
+    });
+
+    effect(() => {
+      this.bundlesScroller();
+      this.bundleService.activeBundles();
+      queueMicrotask(() => {
+        this.updateBundlesScrollState();
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => this.updateBundlesScrollState());
+        }
+      });
     });
 
     effect(() => {
@@ -252,5 +281,104 @@ export class Home implements OnInit, OnDestroy {
   discountPercent(price: number, oldPrice?: number | null): number {
     if (!oldPrice || oldPrice <= price) return 0;
     return Math.round(((oldPrice - price) / oldPrice) * 100);
+  }
+
+  bundleImageAlt(bundle: SupplementBundle): string {
+    if (!bundle.items.length) {
+      return `${bundle.name} — supplement bundle`;
+    }
+    const itemsSummary = bundle.items
+      .map(
+        (item) =>
+          `${item.quantity}× ${item.productName}${item.variantSize ? ` (${formatScoopSize(item.variantSize)})` : ''}`,
+      )
+      .join(', ');
+    return `${bundle.name} — includes ${itemsSummary}`;
+  }
+
+  @HostListener('window:resize')
+  onWindowResize() {
+    this.updateBundlesScrollState();
+  }
+
+  updateBundlesScrollState() {
+    const el = this.bundlesScroller()?.nativeElement;
+    if (!el) {
+      this.canScrollBundlesPrev.set(false);
+      this.canScrollBundlesNext.set(false);
+      return;
+    }
+    const metrics = computeHorizontalScrollMetrics(
+      el.scrollLeft,
+      el.scrollWidth,
+      el.clientWidth,
+      this.isScrollerRtl(el),
+    );
+    this.canScrollBundlesPrev.set(metrics.canScrollPrev);
+    this.canScrollBundlesNext.set(metrics.canScrollNext);
+  }
+
+  scrollBundles(direction: -1 | 1) {
+    const el = this.bundlesScroller()?.nativeElement;
+    if (!el) return;
+    const delta = computeHorizontalScrollDelta(
+      direction,
+      this.bundleScrollStep(el),
+      this.isScrollerRtl(el),
+    );
+    el.scrollBy({ left: delta, behavior: this.scrollBehavior() });
+  }
+
+  onBundlesKeydown(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const el = this.bundlesScroller()?.nativeElement;
+    if (!el) return;
+    const step = this.bundleScrollStep(el);
+    const behavior = this.scrollBehavior();
+    const isRtl = this.isScrollerRtl(el);
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      el.scrollBy({ left: -step, behavior });
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      el.scrollBy({ left: step, behavior });
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      el.scrollTo({ left: 0, behavior });
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      el.scrollTo({ left: isRtl ? -maxScroll : maxScroll, behavior });
+    }
+  }
+
+  private isScrollerRtl(el: HTMLElement): boolean {
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      return window.getComputedStyle(el).direction === 'rtl';
+    }
+    return typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  }
+
+  private bundleScrollStep(el: HTMLElement): number {
+    const firstCard = el.querySelector<HTMLElement>('.bundle-card');
+    if (!firstCard) return Math.max(280, Math.round(el.clientWidth * 0.85));
+    let gap = 20;
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      const parsedGap = Number.parseFloat(window.getComputedStyle(el).columnGap || window.getComputedStyle(el).gap);
+      if (Number.isFinite(parsedGap)) gap = parsedGap;
+    }
+    return Math.max(240, Math.round(firstCard.getBoundingClientRect().width + gap));
+  }
+
+  private scrollBehavior(): ScrollBehavior {
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return 'auto';
+    }
+    return 'smooth';
   }
 }

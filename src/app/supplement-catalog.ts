@@ -143,3 +143,45 @@ export function cleanStockAlertLabel(label: string | null | undefined): string {
     return `(${formatScoopSize(size)})`;
   });
 }
+
+export interface HorizontalScrollMetrics {
+  readonly canScrollPrev: boolean;
+  readonly canScrollNext: boolean;
+  readonly maxScroll: number;
+}
+
+/**
+ * Computes logical prev/next scroll availability for a horizontal scroll container
+ * across LTR (`scrollLeft` in `[0, maxScroll]`) and standard RTL (`scrollLeft` in `[-maxScroll, 0]`).
+ */
+export function computeHorizontalScrollMetrics(
+  scrollLeft: number,
+  scrollWidth: number,
+  clientWidth: number,
+  isRtl: boolean,
+): HorizontalScrollMetrics {
+  const maxScroll = Math.max(0, scrollWidth - clientWidth);
+  if (maxScroll <= 2) {
+    return { canScrollPrev: false, canScrollNext: false, maxScroll };
+  }
+  const progress = Math.min(maxScroll, Math.max(0, isRtl ? Math.abs(scrollLeft) : scrollLeft));
+  return {
+    canScrollPrev: progress > 2,
+    canScrollNext: maxScroll - progress > 2,
+    maxScroll,
+  };
+}
+
+/**
+ * Converts a logical direction (`-1` = previous/inline-start, `1` = next/inline-end)
+ * into a physical `scrollBy({ left })` delta respecting document direction.
+ */
+export function computeHorizontalScrollDelta(
+  direction: -1 | 1,
+  stepPx: number,
+  isRtl: boolean,
+): number {
+  const step = Math.max(1, Math.abs(stepPx));
+  const sign = isRtl ? -direction : direction;
+  return sign === 0 ? 0 : sign * step;
+}

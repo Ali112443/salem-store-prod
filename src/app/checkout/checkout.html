@@ -18,8 +18,9 @@
       <div class="confirm-head">
         <h1>Order confirmed</h1>
         <p>
-          Order <strong class="confirmed-order-id">{{ orderCode() }}</strong> has been placed.
-          Payment status: <strong>{{ orderPaymentStatus() }}</strong>.
+          Order reference <strong class="confirmed-order-id">{{ orderCode() }}</strong> has been received.
+          Payment method: <strong>{{ paymentMethodDisplay(paymentMethod()) }}</strong>
+          ({{ orderPaymentStatus() }}).
         </p>
       </div>
 
@@ -79,7 +80,7 @@
               </div>
             }
             <div class="summary-total">
-              <span>Confirmed total</span>
+              <span>Total due</span>
               <strong>{{ confirmedCurrency() }} {{ confirmedTotal() | number }}</strong>
             </div>
           </div>
@@ -101,7 +102,7 @@
             rel="noopener noreferrer"
             class="ui-btn ui-btn-primary ui-btn-block"
           >
-            <span>Send order summary on WhatsApp</span>
+            <span>Send order confirmation on WhatsApp</span>
             <span aria-hidden="true">↗</span>
           </a>
         }

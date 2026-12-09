@@ -17,6 +17,7 @@ Run these in the new project's **SQL Editor** in this exact order:
    - Optionally run [supabase/preflight.sql](supabase/preflight.sql) to inspect catalog/key/sequence health.
 
 ### Optional SQL (Not Part of Main Run Order)
+- *(Optional — Egyptian Governorate Shipping Areas)*: Run [supabase/bootstrap/shipping-areas-egypt.sql](supabase/bootstrap/shipping-areas-egypt.sql) to pre-populate the 28 Egyptian delivery areas (27 governorates with Gharbia split into `gharbia-tanta` and `gharbia-el-mahalla`), all with `delivery_fee = 0.00` and `active = false` (`ON CONFLICT (code) DO NOTHING`). Then set real delivery fees and activate served areas in `/admin/settings`.
 - *(Optional — Unpaid Order Auto-Expiry)*: Enable `pg_cron` (**Database -> Extensions -> pg_cron**), then run [supabase/bootstrap/cron-expire-unpaid.sql](supabase/bootstrap/cron-expire-unpaid.sql) to schedule `public.expire_unpaid_orders()` every 15 minutes.
 - *(Optional — Rollback-Scoped Functional Regression Suites)*: Run [supabase/tests/stock_alerts_crossing.sql](supabase/tests/stock_alerts_crossing.sql) and [supabase/tests/supplements_phase1_model.sql](supabase/tests/supplements_phase1_model.sql) (both run inside `BEGIN ... ROLLBACK` and persist zero rows).
 - *(Do NOT run on live client production)*: Never run `supabase/demo/*`, `supabase/seed_*.sql`, `supabase/legacy/*`, or `supabase/migrations/*`.
