@@ -8,6 +8,7 @@ import {
   isValidOptionalHttpsUrl,
   SUPPLEMENT_CATEGORIES,
 } from '../../supplement-catalog';
+import { storeWhatsappDigits, storeWhatsappDisplay, storeWhatsappLink } from '../../store-contact';
 
 const BADGE_LABELS: Record<string, string> = {
   cash_on_delivery: 'Cash on Delivery',
@@ -17,9 +18,18 @@ const BADGE_LABELS: Record<string, string> = {
 
 const ASSURANCE_METHOD_LABELS: Record<string, string> = {
   cash_on_delivery: 'Cash on Delivery',
-  instapay: 'InstaPay accepted',
-  vodafone_cash: 'Vodafone Cash accepted',
+  instapay: 'InstaPay',
+  vodafone_cash: 'Vodafone Cash',
 };
+
+/**
+ * Ali's own number (01068727501), given 9 Dec 2026. It is used only for the
+ * "Powered by Ali Emara" credit at the very bottom of the footer.
+ * Every customer-facing WhatsApp link on the store uses the number saved in
+ * the store settings instead (Ali, 9 Dec 2026).
+ */
+export const OWNER_WHATSAPP_DIGITS = '201068727501';
+export const OWNER_WHATSAPP_LINK = `https://wa.me/${OWNER_WHATSAPP_DIGITS}`;
 
 export interface FooterSocialLink {
   readonly key: 'whatsapp' | 'tiktok' | 'instagram' | 'facebook';
@@ -32,19 +42,30 @@ export type SocialUrlSettings = Partial<
   Pick<StoreConfig, 'whatsapp_url' | 'tiktok_url' | 'instagram_url' | 'facebook_url'>
 >;
 
-export function buildFooterSocialLinks(cfg: SocialUrlSettings | null | undefined): FooterSocialLink[] {
+/**
+ * Social icons for the brand column. WhatsApp always comes first and opens the
+ * store's WhatsApp number, so the icon, the Contact Us button and the phone row
+ * all reach the same chat. The other networks come from the store settings.
+ */
+export function buildFooterSocialLinks(
+  cfg: SocialUrlSettings | null | undefined,
+  whatsappNumber?: string | null,
+): FooterSocialLink[] {
+  const links: FooterSocialLink[] = [
+    {
+      key: 'whatsapp',
+      label: 'WhatsApp',
+      ariaLabel: 'Message us on WhatsApp',
+      url: `https://wa.me/${storeWhatsappDigits(whatsappNumber)}`,
+    },
+  ];
+
   const candidates: ReadonlyArray<{
     key: FooterSocialLink['key'];
     label: string;
     ariaLabel: string;
     raw: string | null | undefined;
   }> = [
-    {
-      key: 'whatsapp',
-      label: 'WhatsApp',
-      ariaLabel: 'Join us on WhatsApp',
-      raw: cfg?.whatsapp_url,
-    },
     {
       key: 'tiktok',
       label: 'TikTok',
@@ -65,7 +86,6 @@ export function buildFooterSocialLinks(cfg: SocialUrlSettings | null | undefined
     },
   ];
 
-  const links: FooterSocialLink[] = [];
   for (const item of candidates) {
     const url = (item.raw ?? '').trim();
     if (url && isValidOptionalHttpsUrl(url)) {
@@ -93,6 +113,18 @@ export class Footer {
   readonly tagline = DEFAULT_STORE_TAGLINE;
   readonly categories = SUPPLEMENT_CATEGORIES;
 
+  /** The store's own WhatsApp number, shown in the Customer Service column. */
+  readonly whatsappNumber = computed(() =>
+    storeWhatsappDisplay(this.storeConfig.config()?.whatsapp_number),
+  );
+
+  readonly callHref = computed(
+    () => `tel:+${storeWhatsappDigits(this.storeConfig.config()?.whatsapp_number)}`,
+  );
+
+  /** The credit at the very bottom opens Ali's own number. */
+  readonly poweredByHref = OWNER_WHATSAPP_LINK;
+
   readonly logoUrl = computed(() => {
     const custom = (this.storeConfig.config()?.logo_url ?? '').trim();
     return custom || BRAND_LOGO_PATH;
@@ -100,13 +132,23 @@ export class Footer {
 
   readonly contactEmail = computed(() => (this.storeConfig.config()?.contact_email ?? '').trim());
 
+  /** Contact Us button: opens the store's WhatsApp with a greeting. */
+  readonly contactHref = computed(() => {
+    const storeName = this.storeConfig.storeName() || 'DR. Salem Store';
+    return storeWhatsappLink(
+      this.storeConfig.config()?.whatsapp_number,
+      `Hello ${storeName}, I have a question.`,
+    );
+  });
+
   readonly paymentLabels = computed(() =>
     (this.storeConfig.config()?.payment_methods ?? []).map((m) => BADGE_LABELS[m] ?? m),
   );
 
-  readonly socialLinks = computed<FooterSocialLink[]>(() =>
-    buildFooterSocialLinks(this.storeConfig.config()),
-  );
+  readonly socialLinks = computed<FooterSocialLink[]>(() => {
+    const cfg = this.storeConfig.config();
+    return buildFooterSocialLinks(cfg, cfg?.whatsapp_number);
+  });
 
   readonly assuranceItems = computed(() => {
     const cfg = this.storeConfig.config();

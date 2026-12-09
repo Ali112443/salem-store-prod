@@ -71,6 +71,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/contact/contact').then((module) => module.Contact),
   },
   {
+    path: 'faqs',
+    loadComponent: () => import('./pages/faqs/faqs').then((module) => module.Faqs),
+  },
+  {
     path: 'shipping-policy',
     loadComponent: () =>
       import('./pages/shipping-policy/shipping-policy').then((module) => module.ShippingPolicy),
@@ -83,3 +87,4 @@ export const routes: Routes = [
 
   { path: '**', redirectTo: '' },
 ];
+

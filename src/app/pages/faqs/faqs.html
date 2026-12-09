@@ -1,0 +1,151 @@
+<div class="container faq-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <span class="crumb-current">FAQs</span>
+  </nav>
+
+  <header class="page-head">
+    <p class="page-eyebrow">Customer service</p>
+    <h1>Frequently asked questions</h1>
+    <p class="page-lede">
+      Orders, delivery, payment and products. If your question is not here, message us on WhatsApp and
+      we will answer.
+    </p>
+  </header>
+
+  <section class="faq-group" aria-labelledby="faq-orders">
+    <h2 class="faq-group-title" id="faq-orders">Orders</h2>
+
+    <details class="faq-item">
+      <summary>How do I place an order?</summary>
+      <p>
+        Open <a routerLink="/products">All Supplements</a>, add what you want to your cart, then open
+        the cart and continue to checkout. You will need an account so the order can be saved to your
+        history.
+      </p>
+    </details>
+
+    <details class="faq-item">
+      <summary>How do I check my order after I place it?</summary>
+      <p>
+        Sign in and open <a routerLink="/orders">Order History</a>. Every order you place is listed
+        there with its items and its current status.
+      </p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Can I change or cancel an order after placing it?</summary>
+      <p>
+        Message us on WhatsApp with your order number as soon as you can and we will tell you what can
+        still be changed.
+      </p>
+    </details>
+  </section>
+
+  <section class="faq-group" aria-labelledby="faq-delivery">
+    <h2 class="faq-group-title" id="faq-delivery">Delivery</h2>
+
+    <details class="faq-item">
+      <summary>How long does delivery take?</summary>
+      <p>Delivery takes {{ deliveryTime }}.</p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Where do you deliver?</summary>
+      <p>
+        The areas we deliver to, and the delivery fee for each one, are listed on the
+        <a routerLink="/shipping-policy">Shipping &amp; Delivery</a> page.
+        @if (activeAreaCount() > 0) {
+          We currently deliver to {{ activeAreaCount() }}
+          {{ activeAreaCount() === 1 ? 'area' : 'areas' }}.
+        }
+        If your governorate is not listed, message us on WhatsApp and we will tell you whether we can
+        reach you.
+      </p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Is delivery free?</summary>
+      @if (freeShippingText(); as threshold) {
+        <p>
+          Delivery is free on orders over {{ threshold }}. Below that, the fee depends on your area and
+          is shown on the <a routerLink="/shipping-policy">Shipping &amp; Delivery</a> page.
+        </p>
+      } @else {
+        <p>
+          The delivery fee depends on your area. It is listed on the
+          <a routerLink="/shipping-policy">Shipping &amp; Delivery</a> page and shown at checkout before
+          you confirm the order.
+        </p>
+      }
+    </details>
+  </section>
+
+  <section class="faq-group" aria-labelledby="faq-payment">
+    <h2 class="faq-group-title" id="faq-payment">Payment</h2>
+
+    <details class="faq-item">
+      <summary>What payment methods do you accept?</summary>
+      @if (paymentText(); as methods) {
+        <p>We accept {{ methods }}.</p>
+      } @else {
+        <p>Payment methods are shown at checkout, or message us on WhatsApp and we will confirm them.</p>
+      }
+    </details>
+
+    @if (cashOnDelivery()) {
+      <details class="faq-item">
+        <summary>Can I pay cash on delivery?</summary>
+        <p>Yes. Choose cash on delivery at checkout and pay the courier when the order arrives.</p>
+      </details>
+    }
+
+    <details class="faq-item">
+      <summary>How is my order confirmed?</summary>
+      <p>
+        After you place an order, the site opens a WhatsApp chat with your order details so we can
+        confirm it with you before it ships.
+      </p>
+    </details>
+  </section>
+
+  <section class="faq-group" aria-labelledby="faq-products">
+    <h2 class="faq-group-title" id="faq-products">Products</h2>
+
+    <details class="faq-item">
+      <summary>How do I choose the right supplement?</summary>
+      <p>
+        Tell us your goal on WhatsApp, such as muscle gain, strength, recovery or cutting, and we will
+        point you to the right product and the right size.
+      </p>
+    </details>
+
+    <details class="faq-item">
+      <summary>What do the sizes on a product mean?</summary>
+      <p>
+        Each product lists its scoop sizes, for example 30 Scoops or 60 Scoops, and the price for each
+        size. Pick the size you want on the product page before adding it to the cart.
+      </p>
+    </details>
+
+    <details class="faq-item">
+      <summary>Can I return or exchange a product?</summary>
+      <p>
+        Read the <a routerLink="/returns-policy">Returns &amp; Exchanges</a> page for what is covered, or
+        message us on WhatsApp and we will help.
+      </p>
+    </details>
+  </section>
+
+  <section class="ui-card ui-card-pad faq-contact" aria-labelledby="faq-contact-title">
+    <h2 id="faq-contact-title">Still have a question?</h2>
+    <p>
+      WhatsApp is the fastest way to reach us. You can also use the
+      <a routerLink="/contact">contact page</a>.
+    </p>
+    <a class="ui-btn ui-btn-primary faq-cta" [href]="whatsappLink()" target="_blank" rel="noopener noreferrer">
+      Chat on WhatsApp
+    </a>
+  </section>
+</div>

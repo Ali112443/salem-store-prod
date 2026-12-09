@@ -1,0 +1,150 @@
+:host {
+  display: block;
+}
+
+.faq-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 820px;
+  padding-block: 1.75rem 3.5rem;
+}
+
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: 62ch;
+}
+
+.page-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.page-head h1 {
+  font-size: 1.875rem;
+}
+
+.page-lede {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.faq-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.faq-group-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+.faq-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 0.25rem 1.1rem;
+  transition: border-color 0.16s ease;
+}
+
+.faq-item[open] {
+  border-color: rgba(161, 132, 76, 0.45);
+}
+
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--tap-min);
+  padding: 0.5rem 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::after {
+  content: '+';
+  flex-shrink: 0;
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.faq-item[open] summary::after {
+  content: '\2212';
+}
+
+.faq-item summary:focus-visible {
+  outline: 2px solid var(--gold-300);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.faq-item p {
+  margin: 0;
+  padding: 0 0 0.9rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.faq-item a,
+.faq-contact p a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.faq-item a:hover,
+.faq-contact p a:hover {
+  text-decoration: underline;
+}
+
+.faq-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.faq-contact h2 {
+  font-size: 1.125rem;
+}
+
+.faq-contact p {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.faq-cta {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 560px) {
+  .faq-page {
+    padding-block: 1.25rem 2.75rem;
+  }
+
+  .page-head h1 {
+    font-size: 1.5rem;
+  }
+}

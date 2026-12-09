@@ -1,23 +1,42 @@
 <footer class="footer">
   <div class="container">
+    <!-- Top of the footer: one clear way to reach the store -->
+    <div class="footer-contact-band">
+      <div class="contact-band-copy">
+        <p class="contact-band-title">Need help choosing a supplement or tracking an order?</p>
+        <p class="contact-band-note">Message us on WhatsApp and we will answer.</p>
+      </div>
+      <a
+        class="contact-cta"
+        [href]="contactHref()"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path
+            d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.35-.35.52-.53.17-.17.23-.3.35-.5.11-.19.06-.37-.06-.52-.11-.15-.66-1.6-.91-2.19-.24-.57-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.87 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.88 9.89m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.31-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41"
+          ></path>
+        </svg>
+        <span>Contact Us</span>
+      </a>
+    </div>
+
     <div class="footer-grid">
-      <!-- Column 1: Brand -->
+      <!-- Brand -->
       <div class="footer-brand-col">
         <a routerLink="/" class="brand" [attr.aria-label]="storeConfig.storeName() + ' home'">
           <img
             class="footer-logo"
             [src]="logoUrl()"
             [alt]="storeConfig.storeName()"
-            width="36"
-            height="36"
+            width="40"
+            height="40"
             loading="lazy"
           />
           <span class="brand-name">{{ storeConfig.storeName() }}</span>
         </a>
 
-        <p class="brand-bio">
-          {{ tagline }} — authentic formulas for strength, recovery, and peak performance.
-        </p>
+        <p class="brand-bio">{{ tagline }}</p>
 
         @if (contactEmail(); as email) {
           <a class="contact-link" [href]="'mailto:' + email">
@@ -38,23 +57,56 @@
             <span>{{ email }}</span>
           </a>
         }
+
+        <p class="follow-label">Follow us</p>
+        <nav class="footer-social" aria-label="Social media links">
+          @for (social of socialLinks(); track social.key) {
+            <a
+              class="social-icon-link"
+              [href]="social.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="social.ariaLabel"
+              [title]="social.label"
+            >
+              @switch (social.key) {
+                @case ('whatsapp') {
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.35-.35.52-.53.17-.17.23-.3.35-.5.11-.19.06-.37-.06-.52-.11-.15-.66-1.6-.91-2.19-.24-.57-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.87 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.88 9.89m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.31-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41"
+                    ></path>
+                  </svg>
+                }
+                @case ('tiktok') {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
+                  </svg>
+                }
+                @case ('instagram') {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+                  </svg>
+                }
+                @case ('facebook') {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                  </svg>
+                }
+              }
+            </a>
+          }
+        </nav>
       </div>
 
-      <!-- Column 2: Supplements -->
-      <nav class="footer-col" aria-label="Supplement categories">
-        <h2 class="col-title">Supplements</h2>
+      <!-- Shop -->
+      <nav class="footer-col" aria-label="Shop links">
+        <h2 class="col-title">Shop</h2>
         <a routerLink="/products">All Supplements</a>
-        @for (cat of categories; track cat.value) {
-          <a routerLink="/products" [queryParams]="{ category: cat.value }">{{ cat.label }}</a>
-        }
-      </nav>
-
-      <!-- Column 3: Account -->
-      <nav class="footer-col" aria-label="Account links">
-        <h2 class="col-title">Account</h2>
-        <a routerLink="/profile">My account</a>
-        <a routerLink="/orders">Order history</a>
+        <a routerLink="/cart">Cart</a>
         <a routerLink="/wishlist">Wishlist</a>
+        <a routerLink="/orders">Order History</a>
         @if (auth.isLoggedIn()) {
           <button type="button" class="footer-link-btn" (click)="auth.signOut()">Sign out</button>
         } @else {
@@ -62,7 +114,56 @@
         }
       </nav>
 
-      <!-- Column 4: Assurance -->
+      <!-- Categories -->
+      <nav class="footer-col" aria-label="Supplement categories">
+        <h2 class="col-title">Categories</h2>
+        @for (cat of categories; track cat.value) {
+          <a routerLink="/products" [queryParams]="{ category: cat.value }">{{ cat.label }}</a>
+        }
+      </nav>
+
+      <!-- Customer Service -->
+      <nav class="footer-col" aria-label="Customer service">
+        <h2 class="col-title">Customer Service</h2>
+        <a routerLink="/faqs">FAQs</a>
+        <a routerLink="/contact">Contact Us</a>
+        <a routerLink="/shipping-policy">Shipping &amp; Delivery</a>
+        <a routerLink="/returns-policy">Returns &amp; Exchanges</a>
+        <a
+          class="footer-contact-row"
+          [href]="contactHref()"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.aria-label]="'Chat with us on WhatsApp at ' + whatsappNumber()"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path
+              d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.35-.35.52-.53.17-.17.23-.3.35-.5.11-.19.06-.37-.06-.52-.11-.15-.66-1.6-.91-2.19-.24-.57-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.87 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.88 9.89m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.31-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41"
+            ></path>
+          </svg>
+          <span>{{ whatsappNumber() }}</span>
+        </a>
+        <a class="footer-contact-row" [href]="callHref" [attr.aria-label]="'Call us at ' + whatsappNumber()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+            ></path>
+          </svg>
+          <span>Call us</span>
+        </a>
+      </nav>
+
+      <!-- Ordering & Delivery -->
       @if (assuranceItems().length) {
         <div class="footer-col">
           <h2 class="col-title">Ordering &amp; Delivery</h2>
@@ -91,67 +192,33 @@
     </div>
 
     <div class="footer-bottom">
-      <p class="copyright">&copy; {{ currentYear }} {{ storeConfig.storeName() }}. All rights reserved.</p>
+      <div class="footer-bottom-left">
+        <p class="copyright">
+          &copy; {{ currentYear }} {{ storeConfig.storeName() }}. All rights reserved.
+        </p>
 
-      @if (storeConfig.currencyCode() || paymentLabels().length) {
-        <div class="footer-badges" aria-label="Accepted payment methods">
-          @if (storeConfig.currencyCode(); as cur) {
-            <span class="pay-pill is-currency">{{ cur }}</span>
-          }
-          @for (label of paymentLabels(); track label) {
-            <span class="pay-pill">{{ label }}</span>
-          }
-        </div>
-      }
-    </div>
-
-    <nav class="footer-legal" aria-label="Store policies">
-      <a routerLink="/contact">Contact us</a>
-      <a routerLink="/shipping-policy">Shipping &amp; delivery</a>
-      <a routerLink="/returns-policy">Returns &amp; exchanges</a>
-    </nav>
-
-    @if (socialLinks().length) {
-      <div class="footer-social-row">
-        <nav class="footer-social" aria-label="Social media links">
-          @for (social of socialLinks(); track social.key) {
-            <a
-              class="social-icon-link"
-              [href]="social.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              [attr.aria-label]="social.ariaLabel"
-              [title]="social.label"
-            >
-              @switch (social.key) {
-                @case ('whatsapp') {
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"></path>
-                    <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1Zm0 0a5 5 0 0 0 5 5m0 0h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1Z"></path>
-                  </svg>
-                }
-                @case ('tiktok') {
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
-                  </svg>
-                }
-                @case ('instagram') {
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
-                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
-                  </svg>
-                }
-                @case ('facebook') {
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
-                  </svg>
-                }
-              }
-            </a>
-          }
-        </nav>
+        @if (storeConfig.currencyCode() || paymentLabels().length) {
+          <div class="footer-badges" aria-label="Accepted payment methods">
+            @if (storeConfig.currencyCode(); as cur) {
+              <span class="pay-pill is-currency">{{ cur }}</span>
+            }
+            @for (label of paymentLabels(); track label) {
+              <span class="pay-pill">{{ label }}</span>
+            }
+          </div>
+        }
       </div>
-    }
+
+      <p class="powered-by">
+        Powered by
+        <a
+          [href]="poweredByHref"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.aria-label]="'Powered by Ali Emara. Message Ali Emara on WhatsApp.'"
+          >Ali Emara</a
+        >
+      </p>
+    </div>
   </div>
 </footer>
