@@ -264,9 +264,41 @@
   }
 }
 
+/* Store policy links */
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(161, 132, 76, 0.14);
+}
+
+.footer-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--footer-muted);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.footer-legal a:hover {
+  color: var(--footer-text);
+}
+
+.footer-legal a:focus-visible {
+  border-radius: var(--radius-xs);
+  box-shadow: var(--hero-focus-ring);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .contact-link,
   .footer-col a,
+  .footer-legal a,
   .footer-link-btn,
   .social-icon-link {
     transition: none;

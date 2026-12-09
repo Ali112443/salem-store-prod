@@ -1,0 +1,85 @@
+<div class="container policy-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <span class="crumb-current">Shipping &amp; delivery</span>
+  </nav>
+
+  <header class="page-head">
+    <p class="page-eyebrow">Policies</p>
+    <h1>Shipping &amp; delivery</h1>
+    <p class="page-lede">Where we deliver, what delivery costs, and how long it takes.</p>
+  </header>
+
+  <div class="policy-stack">
+    <section class="ui-card ui-card-pad policy-section" aria-labelledby="ship-time">
+      <h2 id="ship-time">Delivery time</h2>
+      <p>Delivery takes {{ deliveryTime }}.</p>
+      <p>
+        If you need an order by a specific date, message us on WhatsApp before you order and we will
+        tell you whether it can arrive in time.
+      </p>
+    </section>
+
+    <section class="ui-card ui-card-pad policy-section" aria-labelledby="ship-areas">
+      <h2 id="ship-areas">Delivery areas and fees</h2>
+      @if (activeAreas().length) {
+        <table class="ui-table policy-table">
+          <caption class="sr-only">Delivery areas and the delivery fee for each one</caption>
+          <thead>
+            <tr>
+              <th scope="col">Area</th>
+              <th scope="col" class="num">Delivery fee</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (area of activeAreas(); track area.code) {
+              <tr>
+                <td class="area-name">{{ areaLabel(area) }}</td>
+                <td class="num">{{ areaFee(area) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (freeShippingText(); as threshold) {
+          <p class="policy-note">Delivery is free on orders over {{ threshold }}.</p>
+        }
+        <p class="policy-note">
+          If your governorate is not in the list, message us on WhatsApp before ordering and we will
+          tell you whether we can deliver there and what it would cost.
+        </p>
+      } @else {
+        <p>
+          Our delivery areas could not be loaded right now. Message us on WhatsApp and we will
+          confirm whether we deliver to your area.
+        </p>
+      }
+    </section>
+
+    <section class="ui-card ui-card-pad policy-section" aria-labelledby="ship-payment">
+      <h2 id="ship-payment">Payment and order confirmation</h2>
+      <ul class="policy-list">
+        <li>
+          After you place an order, the site opens a WhatsApp chat with your order details so we can
+          confirm it with you.
+        </li>
+        @if (paymentText(); as payments) {
+          <li>You can pay with {{ payments }}.</li>
+        }
+      </ul>
+    </section>
+
+    <section class="ui-card ui-card-pad policy-section policy-section-cta" aria-labelledby="ship-help">
+      <h2 id="ship-help">Not sure about your area?</h2>
+      <p>Message us on WhatsApp with your governorate and we will answer.</p>
+      <a
+        class="ui-btn ui-btn-primary"
+        [href]="whatsappLink()"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Message us on WhatsApp
+      </a>
+    </section>
+  </div>
+</div>

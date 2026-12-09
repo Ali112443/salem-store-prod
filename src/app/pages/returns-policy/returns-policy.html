@@ -1,0 +1,56 @@
+<div class="container policy-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <span class="crumb-current">Returns &amp; exchanges</span>
+  </nav>
+
+  <header class="page-head">
+    <p class="page-eyebrow">Policies</p>
+    <h1>Returns &amp; exchanges</h1>
+    <p class="page-lede">How to send an item back or swap it, and who pays for the return.</p>
+  </header>
+
+  <div class="policy-stack">
+    <section class="ui-card ui-card-pad policy-section" aria-labelledby="ret-start">
+      <h2 id="ret-start">Start a return or exchange</h2>
+      <ol class="policy-list policy-steps">
+        <li>Message us on WhatsApp with your order code and the item you want to return or exchange.</li>
+        <li>Tell us which item it is and why.</li>
+        <li>We reply on WhatsApp to confirm whether it can be returned and how to send it back.</li>
+      </ol>
+      <p class="policy-note">Do not send anything back before we confirm on WhatsApp.</p>
+      <a
+        class="ui-btn ui-btn-primary policy-cta"
+        [href]="whatsappLink()"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Message us on WhatsApp
+      </a>
+    </section>
+
+    <section class="ui-card ui-card-pad policy-section" aria-labelledby="ret-window">
+      <h2 id="ret-window">Return window</h2>
+      <p>You can ask for a return or an exchange within {{ returnWindow }}.</p>
+    </section>
+
+    <section class="ui-card ui-card-pad policy-section" aria-labelledby="ret-shipping">
+      <h2 id="ret-shipping">Return shipping</h2>
+      <p>You pay the cost of sending the item back to us.</p>
+    </section>
+
+    <section class="ui-card ui-card-pad policy-section" aria-labelledby="ret-contact">
+      <h2 id="ret-contact">Questions</h2>
+      <p>
+        If anything here is unclear, message us on WhatsApp before you order and we will answer.
+      </p>
+      <div class="policy-links">
+        <a class="ui-btn ui-btn-secondary ui-btn-sm" routerLink="/shipping-policy">
+          Shipping &amp; delivery
+        </a>
+        <a class="ui-btn ui-btn-secondary ui-btn-sm" routerLink="/contact">Contact us</a>
+      </div>
+    </section>
+  </div>
+</div>

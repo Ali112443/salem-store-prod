@@ -66,5 +66,20 @@ export const routes: Routes = [
   },
 
 
+  {
+    path: 'contact',
+    loadComponent: () => import('./pages/contact/contact').then((module) => module.Contact),
+  },
+  {
+    path: 'shipping-policy',
+    loadComponent: () =>
+      import('./pages/shipping-policy/shipping-policy').then((module) => module.ShippingPolicy),
+  },
+  {
+    path: 'returns-policy',
+    loadComponent: () =>
+      import('./pages/returns-policy/returns-policy').then((module) => module.ReturnsPolicy),
+  },
+
   { path: '**', redirectTo: '' },
 ];
