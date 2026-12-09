@@ -3,9 +3,11 @@ export type SupplementCategory =
   | 'creatine'
   | 'mass gainer'
   | 'pre workout'
-  | 'carb';
+  | 'carb'
+  | 'other'
+  ;
 
-export type CatalogCategoryFilter = 'All' | SupplementCategory;
+export type CatalogCategoryFilter = 'All' | 'Other' | SupplementCategory;
 
 export interface SupplementCategoryOption {
   readonly value: SupplementCategory;
@@ -23,12 +25,14 @@ export const SUPPLEMENT_CATEGORIES: readonly SupplementCategoryOption[] = [
   { value: 'mass gainer', label: 'Mass Gainer' },
   { value: 'pre workout', label: 'Pre-Workout' },
   { value: 'carb', label: 'Carb' },
+  { value: 'other', label: 'Other' },
 ] as const;
 
 const CATEGORY_SET = new Set<string>(SUPPLEMENT_CATEGORIES.map((c) => c.value));
 const CATEGORY_LABELS = new Map<string, string>(
   SUPPLEMENT_CATEGORIES.map((c) => [c.value, c.label]),
-);
+);  
+
 
 /**
  * Neutral internal value for product_variants.color / products.colors[]
