@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, take } from 'rxjs';
 import { ThemeService } from '../../theme.service/theme.service';
 import { StoreService } from '../../store.service';
 import { AuthService } from '../../auth.service';
@@ -127,11 +127,37 @@ export class Header {
   onCategoryTabClick() {
     this.closeMenu();
     this.closeAdminMenu();
-    if (this.isHomeRoute() && typeof document !== 'undefined') {
-      queueMicrotask(() => {
-        document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof document === 'undefined') return;
+
+    let scrolled = false;
+    const scrollToCollection = () => {
+      if (scrolled) return;
+      const target = document.getElementById('collection');
+      if (!target) return;
+      scrolled = true;
+      const behavior: ScrollBehavior =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth';
+      target.scrollIntoView({ behavior, block: 'start' });
+    };
+
+    const sub = this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        take(1),
+      )
+      .subscribe(() => {
+        setTimeout(scrollToCollection, 40);
       });
-    }
+
+    // Fallback when clicking the already-active category (same URL + fragment).
+    setTimeout(() => {
+      sub.unsubscribe();
+      scrollToCollection();
+    }, 120);
   }
 
   toggleMenu() {

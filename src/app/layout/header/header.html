@@ -272,6 +272,7 @@
           [class.is-active]="isCategoryTabActive(tab.value)"
           [routerLink]="categoryTargetRoute()"
           [queryParams]="categoryQueryParams(tab.value)"
+          fragment="collection"
           [attr.aria-current]="isCategoryTabActive(tab.value) ? 'true' : null"
           (click)="onCategoryTabClick()"
         >

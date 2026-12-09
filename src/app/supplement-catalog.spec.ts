@@ -210,6 +210,10 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     expect(homeCss).toContain('scroll-snap-type: x mandatory');
     expect(homeCss).toContain('aspect-ratio: 16 / 5');
     expect(homeCss).toContain('object-fit: contain');
+
+    // Category bar pills target #collection so clicking any category scrolls to the catalog
+    const headerHtml = readFileSync(resolve(process.cwd(), 'src/app/layout/header/header.html'), 'utf8');
+    expect(headerHtml).toContain('fragment="collection"');
   });
 
   it('computes horizontal bundle scroller bounds and direction accurately in both LTR and RTL', () => {
