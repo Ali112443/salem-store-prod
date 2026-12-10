@@ -359,6 +359,7 @@
 
   <!-- 2. MAIN PRODUCT CATALOG WITH 10/PAGE SERVER-SIDE PAGINATION -->
   <section class="catalog-section" id="collection" aria-label="Supplement catalog">
+    <p class="sr-only" role="status" aria-live="polite">{{ addNotice() }}</p>
     <div class="section-head">
       <div>
         @if (catalogOnly()) {
@@ -425,6 +426,14 @@
           </span>
         </div>
 
+        <span class="toolbar-count" role="status" aria-live="polite">
+          @if (productService.loading()) {
+            Updating…
+          } @else {
+            {{ totalCount() }} {{ totalCount() === 1 ? 'result' : 'results' }}
+          }
+        </span>
+
         <select
           class="ui-select toolbar-select"
           aria-label="Sort supplements"
@@ -449,6 +458,7 @@
           <option value="3500">Up to {{ storeConfig.currencyCode() }} 3,500</option>
         </select>
       </div>
+
     </div>
 
     @if (urlQuery()) {
@@ -515,6 +525,31 @@
                 />
               </a>
 
+              @if (labelSrc(product)) {
+                <img
+                  class="card-label-img"
+                  [class.is-visible]="labelPreviewId() === product.id"
+                  [src]="labelSrc(product)"
+                  [alt]="product.name + ' nutrition label'"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <button
+                  type="button"
+                  class="card-label-toggle"
+                  [class.is-active]="labelPreviewId() === product.id"
+                  (click)="toggleLabelPreview(product.id)"
+                  [attr.aria-pressed]="labelPreviewId() === product.id"
+                  [attr.aria-label]="
+                    labelPreviewId() === product.id
+                      ? 'Show the front of ' + product.name
+                      : 'Show the nutrition label of ' + product.name
+                  "
+                >
+                  {{ labelPreviewId() === product.id ? 'Front' : 'Label' }}
+                </button>
+              }
+
               <div class="card-badges">
                 @if (product.stock < 1) {
                   <span class="ui-badge is-negative card-pill">Unavailable</span>
@@ -537,6 +572,31 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" [attr.fill]="store.wishlist().includes(product.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
                 </svg>
+              </button>
+
+              <button
+                type="button"
+                class="card-quick-add"
+                [class.is-added]="justAdded(product.id)"
+                [disabled]="product.stock < 1"
+                (click)="quickAdd(product)"
+                [attr.aria-label]="
+                  product.stock < 1
+                    ? product.name + ' is unavailable'
+                    : justAdded(product.id)
+                      ? product.name + ' added to cart'
+                      : 'Add ' + product.name + ' to cart'
+                "
+              >
+                @if (justAdded(product.id)) {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m5 13 4 4L19 7"></path>
+                  </svg>
+                } @else {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                }
               </button>
             </div>
 
@@ -564,14 +624,21 @@
               <button
                 type="button"
                 class="ui-btn ui-btn-secondary ui-btn-sm ui-btn-block card-add-btn"
+                [class.is-added]="justAdded(product.id)"
                 [disabled]="product.stock < 1"
                 (click)="quickAdd(product)"
               >
                 @if (product.stock > 0) {
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14"></path>
-                  </svg>
-                  <span>Add to cart</span>
+                  @if (justAdded(product.id)) {
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 13 4 4L19 7"></path>
+                    </svg>
+                  } @else {
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14"></path>
+                    </svg>
+                  }
+                  <span>{{ justAdded(product.id) ? 'Added' : 'Add to cart' }}</span>
                 } @else {
                   <span>Unavailable</span>
                 }

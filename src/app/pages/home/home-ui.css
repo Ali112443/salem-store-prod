@@ -1,0 +1,220 @@
+/* Catalog additions: quick add on the card (item 3) and the sticky filter/sort bar
+   with a live result count (item 5). Loaded next to home.css. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Quick add on the product card ---- */
+.card-media {
+  position: relative;
+}
+
+.card-quick-add {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline-end: 0.5rem;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 177, 93, 0.55);
+  background: rgba(17, 17, 21, 0.88);
+  color: var(--gold-300, #e2b15d);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.card-quick-add:hover:not(:disabled) {
+  background: var(--gold-500, #c99a45);
+  color: #111115;
+}
+
+.card-quick-add:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.card-quick-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.card-quick-add.is-added {
+  background: #2e7d52;
+  border-color: #2e7d52;
+  color: #ffffff;
+}
+
+.card-quick-add svg {
+  display: block;
+}
+
+.card-add-btn.is-added {
+  background: #2e7d52;
+  border-color: #2e7d52;
+  color: #ffffff;
+}
+
+/* ---- Sticky filter + sort bar with live result count ---- */
+.toolbar-card {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--surface, #111115);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.toolbar-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  color: var(--text-secondary, #b9b9c2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 980px) {
+  /* Pinned at the very top of the phone screen, full-bleed and square so nothing
+     of the sticky header shows behind it. */
+  .toolbar-card {
+    top: 0;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+    padding: 0.6rem 1rem;
+    gap: 0.5rem;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Keep the sticky bar short on phones: one swipeable pill row, then search + count,
+   then the two selects side by side. */
+@media (max-width: 980px) {
+  .category-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: calc(100% + 2rem);
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    gap: 0.35rem;
+  }
+
+  .category-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cat-pill {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0.35rem 0.85rem;
+  }
+
+  .toolbar-controls {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .toolbar-controls .catalog-search {
+    flex: 1 1 55%;
+    width: auto;
+    min-width: 0;
+  }
+
+  .toolbar-controls .toolbar-count {
+    flex: 0 0 auto;
+  }
+
+  .toolbar-controls .toolbar-select {
+    flex: 1 1 calc(50% - 0.2rem);
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* The store header is sticky (74px row + 56px category bar on desktop), so the
+   pinned filter bar sits directly under it there. On phones the header block is
+   taller than the bar itself, so the bar pins to the top instead. */
+@media (min-width: 981px) {
+  .toolbar-card {
+    top: 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-quick-add {
+    transition: none;
+  }
+}
+
+/* ---- Second product image: the nutrition label ---- */
+.card-label-img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  background: var(--surface, #111115);
+}
+
+.card-label-toggle {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 3;
+  display: none;
+  align-items: center;
+  min-height: 32px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 177, 93, 0.55);
+  background: rgba(17, 17, 21, 0.88);
+  color: var(--gold-300, #e2b15d);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.card-label-toggle.is-active {
+  background: var(--gold-500, #c99a45);
+  color: #111115;
+}
+
+/* Hover swap on any device that can hover (mouse, trackpad, or a touchscreen
+   laptop with a mouse). The pill below covers devices that cannot. */
+.product-card:hover .card-label-img {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .card-label-toggle {
+    display: inline-flex;
+  }
+
+  .card-label-img.is-visible {
+    opacity: 1;
+  }
+}

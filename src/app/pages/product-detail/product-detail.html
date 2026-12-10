@@ -38,8 +38,9 @@
             <div class="ui-skeleton gallery-shimmer" aria-hidden="true"></div>
           }
           <img
-            [src]="displayedImage()"
-            [alt]="item.name + (activeSize() ? ' — ' + formatScoopSize(activeSize()) : '')"
+            [src]="gallerySrc()"
+            (click)="zoomOpen.set(true)"
+            [alt]="item.name + (showingLabel() ? ' nutrition label' : activeSize() ? ' — ' + formatScoopSize(activeSize()) : '')"
             width="720"
             height="720"
             fetchpriority="high"
@@ -55,6 +56,31 @@
             <span class="ui-badge gallery-badge">{{ item.badge }}</span>
           }
         </div>
+
+        @if (labelSrc(item.name)) {
+          <div class="gallery-thumbs" role="group" aria-label="Product images">
+            <button
+              type="button"
+              class="gallery-thumb"
+              [class.is-selected]="!showingLabel()"
+              [attr.aria-pressed]="!showingLabel()"
+              (click)="showingLabel.set(false)"
+              aria-label="Front of pack"
+            >
+              <img [src]="displayedImage()" alt="" />
+            </button>
+            <button
+              type="button"
+              class="gallery-thumb"
+              [class.is-selected]="showingLabel()"
+              [attr.aria-pressed]="showingLabel()"
+              (click)="showingLabel.set(true)"
+              aria-label="Nutrition label"
+            >
+              <img [src]="labelSrc(item.name)" alt="" />
+            </button>
+          </div>
+        }
       </div>
 
       <div class="ui-card info-card">
@@ -201,6 +227,35 @@
         }
       </div>
     </section>
+
+    @if (zoomOpen()) {
+      <div class="gallery-zoom" role="dialog" aria-label="Product image" (click)="zoomOpen.set(false)">
+        <img [src]="gallerySrc()" [alt]="item.name" />
+        <button type="button" class="gallery-zoom-close" aria-label="Close image">✕</button>
+      </div>
+    }
+
+    @if (factsRows().length) {
+      <section class="ui-card facts-card" aria-label="Supplement facts">
+        <div class="facts-head">
+          <h2>Supplement Facts</h2>
+          @if (labelSrc(item.name)) {
+            <span class="facts-serving">Nutrition panel: see the second image above</span>
+          }
+        </div>
+        <table class="facts-table">
+          <caption class="sr-only">Supplement facts for {{ item.name }}</caption>
+          <tbody>
+            @for (row of factsRows(); track row.label) {
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                <td>{{ row.value }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
 
     <div class="mobile-add-bar" aria-label="Quick add to cart">
       <div class="mobile-add-meta">

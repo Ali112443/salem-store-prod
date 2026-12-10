@@ -18,6 +18,7 @@ import { map } from 'rxjs';
 import { StoreService, Product } from '../../store.service';
 import { ProductService } from '../../product.service';
 import { StoreConfigService } from '../../store-config.service';
+import { labelImageFor } from '../../product-label-image';
 import { BundleService, SupplementBundle } from '../../bundle.service';
 import {
   BRAND_SPLASH_LOGO_PATH,
@@ -44,7 +45,7 @@ function parsePositivePage(raw: string | null | undefined): number {
 @Component({
   imports: [RouterLink, DecimalPipe],
   selector: 'app-home',
-  styleUrl: './home.css',
+  styleUrls: ['./home.css', './home-ui.css'],
   templateUrl: './home.html',
 })
 export class Home implements OnInit, OnDestroy {
@@ -87,6 +88,10 @@ export class Home implements OnInit, OnDestroy {
   readonly canScrollBundlesPrev = signal(false);
   readonly canScrollBundlesNext = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly addedId = signal<number | null>(null);
+  readonly addNotice = signal('');
+  readonly labelPreviewId = signal<number | null>(null);
+  private addedTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly totalCount = computed(() => this.productService.catalogTotalCount());
   readonly pageSize = this.productService.catalogPageSize;
@@ -189,6 +194,7 @@ export class Home implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (this.addedTimer) clearTimeout(this.addedTimer);
   }
 
   private updateCatalogUrl(patch: {
@@ -267,6 +273,28 @@ export class Home implements OnInit, OnDestroy {
     const size = firstAvail?.size ?? product.sizes[0] ?? '';
     const color = firstAvail?.color ?? product.colors[0] ?? INTERNAL_NEUTRAL_COLOR;
     this.store.addToCart(product, size, color);
+    this.addedId.set(product.id);
+    this.addNotice.set(`${product.name} added to cart`);
+    if (this.addedTimer) clearTimeout(this.addedTimer);
+    this.addedTimer = setTimeout(() => {
+      this.addedId.set(null);
+      this.addNotice.set('');
+    }, 1800);
+  }
+
+  /** Second image (nutrition label) for this product, or '' when there is none. */
+  labelSrc(product: Product): string {
+    return labelImageFor(product.name);
+  }
+
+  /** Phones have no hover, so the label is toggled with a small button on the card. */
+  toggleLabelPreview(productId: number) {
+    this.labelPreviewId.update((current) => (current === productId ? null : productId));
+  }
+
+  /** True for about 1.8s after this card's quick add button was used. */
+  justAdded(productId: number): boolean {
+    return this.addedId() === productId;
   }
 
   formatSizesSummary(sizes: readonly string[]): string {

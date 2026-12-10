@@ -32,7 +32,7 @@ export interface CategoryBarTab {
   imports: [RouterLink, RouterLinkActive],
   selector: 'app-header',
   templateUrl: './header.html',
-  styleUrl: './header.css',
+  styleUrls: ['./header.css', './header-ui.css'],
 })
 export class Header {
   readonly auth = inject(AuthService);

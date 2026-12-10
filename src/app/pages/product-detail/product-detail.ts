@@ -14,6 +14,8 @@ import {
   formatScoopSize,
   INTERNAL_NEUTRAL_COLOR,
 } from '../../supplement-catalog';
+import { labelImageFor } from '../../product-label-image';
+import { buildFactsRows } from '../../supplement-facts';
 
 const FALLBACK_IMAGE = '/images/product-placeholder.svg';
 
@@ -21,7 +23,7 @@ const FALLBACK_IMAGE = '/images/product-placeholder.svg';
   imports: [DecimalPipe, RouterLink, ReactiveFormsModule],
   selector: 'app-product-detail',
   templateUrl: './product-detail.html',
-  styleUrl: './product-detail.css',
+  styleUrls: ['./product-detail.css', './product-detail-facts.css'],
 })
 export class ProductDetail {
   private readonly route = inject(ActivatedRoute);
@@ -47,6 +49,8 @@ export class ProductDetail {
   readonly quantity = signal(1);
   readonly imageLoaded = signal(false);
   readonly added = signal(false);
+  readonly showingLabel = signal(false);
+  readonly zoomOpen = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly reviewMessage = signal('');
@@ -107,6 +111,25 @@ export class ProductDetail {
     if (variantImg) return variantImg;
     const productImg = (item.image ?? '').trim();
     return productImg || FALLBACK_IMAGE;
+  });
+
+  /** Second gallery image (the nutrition label), or '' when the product has none. */
+  labelSrc(name: string | null | undefined): string {
+    return labelImageFor(name);
+  }
+
+  readonly gallerySrc = computed(() => {
+    const item = this.product();
+    const label = this.labelSrc(item?.name);
+    return this.showingLabel() && label ? label : this.displayedImage();
+  });
+
+  readonly factsRows = computed(() => {
+    const item = this.product();
+    return buildFactsRows({
+      categoryLabel: item ? categoryDisplayLabel(item.category) : '',
+      sizeLabel: formatScoopSize(this.activeSize()),
+    });
   });
 
   readonly isSelectedSizeAvailable = computed(() => {
