@@ -1,0 +1,369 @@
+<div class="container product-page" [class.has-mobile-cta]="!!product()">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <a routerLink="/products">Supplements</a>
+    @if (product(); as item) {
+      <span aria-hidden="true">/</span>
+      <a routerLink="/products" [queryParams]="{ category: item.category }">
+        {{ categoryDisplayLabel(item.category) }}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="crumb-current">{{ item.name }}</span>
+    }
+  </nav>
+
+  @if (error()) {
+    <div class="ui-state-box is-error detail-error" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (loading() && !product()) {
+    <section class="product-layout" aria-busy="true" aria-label="Loading supplement details">
+      <div class="ui-skeleton skeleton-gallery"></div>
+      <div class="skeleton-info">
+        <div class="ui-skeleton skeleton-line sm"></div>
+        <div class="ui-skeleton skeleton-line xl"></div>
+        <div class="ui-skeleton skeleton-line md"></div>
+        <div class="ui-skeleton skeleton-block"></div>
+        <div class="ui-skeleton skeleton-btn"></div>
+      </div>
+    </section>
+  } @else if (product(); as item) {
+    <section class="product-layout">
+      <div class="ui-card gallery-card">
+        <div class="gallery-frame" [class.is-loaded]="imageLoaded()">
+          @if (!imageLoaded()) {
+            <div class="ui-skeleton gallery-shimmer" aria-hidden="true"></div>
+          }
+          <img
+            [src]="gallerySrc()"
+            (click)="zoomOpen.set(true)"
+            [alt]="item.name + (showingLabel() ? ' nutrition label' : activeSize() ? ' — ' + formatScoopSize(activeSize()) : '')"
+            width="720"
+            height="720"
+            fetchpriority="high"
+            decoding="async"
+            (load)="imageLoaded.set(true)"
+            (error)="$any($event.target).src='/images/product-placeholder.svg'; imageLoaded.set(true)"
+          />
+          @if (item.oldPrice && item.oldPrice > item.price) {
+            <span class="ui-badge gallery-badge is-sale">
+              Save {{ discountPercent(item.price, item.oldPrice) }}%
+            </span>
+          } @else if (item.badge) {
+            <span class="ui-badge gallery-badge">{{ item.badge }}</span>
+          }
+        </div>
+
+        @if (labelSrc(item.name)) {
+          <div class="gallery-thumbs" role="group" aria-label="Product images">
+            <button
+              type="button"
+              class="gallery-thumb"
+              [class.is-selected]="!showingLabel()"
+              [attr.aria-pressed]="!showingLabel()"
+              (click)="showingLabel.set(false)"
+              aria-label="Front of pack"
+            >
+              <img [src]="displayedImage()" alt="" />
+            </button>
+            <button
+              type="button"
+              class="gallery-thumb"
+              [class.is-selected]="showingLabel()"
+              [attr.aria-pressed]="showingLabel()"
+              (click)="showingLabel.set(true)"
+              aria-label="Nutrition label"
+            >
+              <img [src]="labelSrc(item.name)" alt="" />
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="ui-card info-card">
+        <div class="info-top">
+          <span class="product-category">{{ categoryDisplayLabel(item.category) }}</span>
+          @if (item.reviews > 0) {
+            <span class="rating-pill" [attr.aria-label]="'Rated ' + item.rating + ' out of 5'">
+              ★ {{ item.rating }} <small>({{ item.reviews }})</small>
+            </span>
+          }
+        </div>
+
+        <h1 class="product-title">{{ item.name }}</h1>
+
+        <div class="price-row">
+          <strong class="price-current">{{ storeConfig.currencyCode() }} {{ item.price | number }}</strong>
+          @if (item.oldPrice) {
+            <del class="price-old">{{ storeConfig.currencyCode() }} {{ item.oldPrice | number }}</del>
+          }
+        </div>
+
+        <!-- Strictly binary availability: zero stock numbers exposed to customers -->
+        <div class="stock-status-row">
+          @if (isSelectedSizeAvailable()) {
+            <span class="ui-badge is-positive">
+              <span class="ui-badge-dot"></span>
+              Available
+            </span>
+          } @else {
+            <span class="ui-badge is-negative">
+              <span class="ui-badge-dot"></span>
+              Unavailable
+            </span>
+          }
+
+          @if (inCartCount() > 0) {
+            <span class="in-bag-hint">{{ inCartCount() }} in your cart</span>
+          }
+        </div>
+
+        <hr class="ui-divider" />
+
+        @if (packageSizes().length) {
+          <div class="option-group">
+            <div class="option-heading">
+              <span class="option-label">Package size</span>
+              <span class="option-value">{{ formatScoopSize(activeSize()) }}</span>
+            </div>
+            <div class="option-pills" role="group" aria-label="Select package size in scoops">
+              @for (size of packageSizes(); track size) {
+                @let available = hasAvailableSize(size);
+                <button
+                  type="button"
+                  class="option-pill size-pill"
+                  [class.is-selected]="activeSize() === size"
+                  [class.is-unavailable]="!available"
+                  [attr.aria-pressed]="activeSize() === size"
+                  [attr.aria-label]="formatScoopSize(size) + (available ? '' : ' (Unavailable)')"
+                  (click)="selectSize(size)"
+                >
+                  <span class="size-pill-main">{{ formatScoopSize(size) }}</span>
+                  @if (!available) {
+                    <span class="size-pill-state">Unavailable</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="purchase-controls">
+          <div class="qty-row">
+            <span class="option-label">Quantity</span>
+            <div class="ui-stepper" role="group" aria-label="Select quantity">
+              <button
+                type="button"
+                class="ui-stepper-btn"
+                [disabled]="quantity() <= 1 || maxAddable() < 1"
+                (click)="stepQuantity(-1)"
+                aria-label="Decrease quantity"
+              >
+                <span class="ui-stepper-circle" aria-hidden="true">−</span>
+              </button>
+              <span class="ui-stepper-val">{{ quantity() }}</span>
+              <button
+                type="button"
+                class="ui-stepper-btn"
+                [disabled]="quantity() >= maxAddable() || maxAddable() < 1"
+                (click)="stepQuantity(1)"
+                aria-label="Increase quantity"
+              >
+                <span class="ui-stepper-circle" aria-hidden="true">+</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cta-stack">
+            <button
+              class="ui-btn ui-btn-primary ui-btn-block"
+              type="button"
+              [disabled]="!isSelectedSizeAvailable() || atCartLimit()"
+              (click)="addToCart()"
+            >
+              {{
+                !isSelectedSizeAvailable()
+                  ? 'Unavailable'
+                  : atCartLimit()
+                    ? 'Maximum quantity in cart'
+                    : added()
+                      ? 'Added to cart ✓'
+                      : 'Add to cart'
+              }}
+            </button>
+
+            <button
+              class="ui-btn ui-btn-secondary ui-btn-block wishlist-btn"
+              type="button"
+              (click)="store.toggleWishlist(item.id)"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" [attr.fill]="store.wishlist().includes(item.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              </svg>
+              <span>{{ store.wishlist().includes(item.id) ? 'Saved in wishlist' : 'Save to wishlist' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <hr class="ui-divider" />
+
+        @if (item.description) {
+          <div class="description-block">
+            <h2>Product Overview</h2>
+            <p>{{ item.description }}</p>
+            <small class="shipping-note">
+              Delivery fees and eligible free-shipping thresholds are calculated at checkout.
+            </small>
+          </div>
+        } @else {
+          <div class="description-block">
+            <small class="shipping-note">
+              Delivery fees and eligible free-shipping thresholds are calculated at checkout.
+            </small>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (zoomOpen()) {
+      <div class="gallery-zoom" role="dialog" aria-label="Product image" (click)="zoomOpen.set(false)">
+        <img [src]="gallerySrc()" [alt]="item.name" />
+        <button type="button" class="gallery-zoom-close" aria-label="Close image">✕</button>
+      </div>
+    }
+
+    @if (factsRows().length) {
+      <section class="ui-card facts-card" aria-label="Supplement facts">
+        <div class="facts-head">
+          <h2>Supplement Facts</h2>
+          @if (labelSrc(item.name)) {
+            <span class="facts-serving">Nutrition panel: see the second image above</span>
+          }
+        </div>
+        <table class="facts-table">
+          <caption class="sr-only">Supplement facts for {{ item.name }}</caption>
+          <tbody>
+            @for (row of factsRows(); track row.label) {
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                <td>{{ row.value }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    <div class="mobile-add-bar" aria-label="Quick add to cart">
+      <div class="mobile-add-meta">
+        <strong>{{ storeConfig.currencyCode() }} {{ item.price | number }}</strong>
+        @if (activeSize()) {
+          <small>{{ formatScoopSize(activeSize()) }}</small>
+        }
+      </div>
+      <button
+        class="ui-btn ui-btn-primary"
+        type="button"
+        [disabled]="!isSelectedSizeAvailable() || atCartLimit()"
+        (click)="addToCart()"
+      >
+        {{
+          !isSelectedSizeAvailable()
+            ? 'Unavailable'
+            : atCartLimit()
+              ? 'Max in cart'
+              : added()
+                ? 'Added ✓'
+                : 'Add to cart'
+        }}
+      </button>
+    </div>
+
+    <section class="ui-card reviews-section" aria-label="Customer reviews">
+      <div class="reviews-header">
+        <h2>Customer Reviews ({{ reviewService.reviews().length }})</h2>
+        <span class="reviews-sub">Verified delivered orders</span>
+      </div>
+
+      @if (reviewService.unavailable()) {
+        <p class="reviews-note">Customer reviews are not enabled on this store database yet.</p>
+      } @else {
+        @if (auth.isLoggedIn()) {
+          <form class="review-form" [formGroup]="reviewForm" (ngSubmit)="submitReview()">
+            <div class="review-grid">
+              <label class="ui-field">
+                <span class="ui-label">Rating</span>
+                <select class="ui-select" formControlName="rating">
+                  <option [ngValue]="5">5 ★ — Excellent</option>
+                  <option [ngValue]="4">4 ★ — Good</option>
+                  <option [ngValue]="3">3 ★ — Average</option>
+                  <option [ngValue]="2">2 ★ — Fair</option>
+                  <option [ngValue]="1">1 ★ — Poor</option>
+                </select>
+              </label>
+
+              <label class="ui-field">
+                <span class="ui-label">Your review</span>
+                <textarea
+                  class="ui-textarea"
+                  formControlName="comment"
+                  rows="3"
+                  maxlength="1000"
+                  placeholder="Share your experience with mixability, performance, and recovery…"
+                ></textarea>
+              </label>
+            </div>
+            @if (reviewError()) {
+              <p class="ui-error-text" role="alert">{{ reviewError() }}</p>
+            }
+            @if (reviewMessage()) {
+              <p class="review-success" role="status">{{ reviewMessage() }}</p>
+            }
+            <div>
+              <button class="ui-btn ui-btn-secondary" type="submit" [disabled]="reviewService.submitting()">
+                {{ reviewService.submitting() ? 'Submitting…' : 'Submit review' }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <p class="reviews-note">
+            <a class="ui-link" [routerLink]="['/sign-in']" [queryParams]="{ returnUrl: '/product/' + item.id }">Sign in</a>
+            to leave a review for delivered orders.
+          </p>
+        }
+
+        @if (reviewService.loading()) {
+          <div class="reviews-skeletons">
+          <div class="ui-skeleton skeleton-review"></div>
+            <div class="ui-skeleton skeleton-review"></div>
+          </div>
+        } @else if (reviewService.error()) {
+          <p class="ui-error-text" role="alert">{{ reviewService.error() }}</p>
+        } @else {
+          <div class="reviews-list">
+            @for (review of reviewService.reviews(); track review.id) {
+              <article class="review-item">
+                <div class="review-meta">
+                  <strong>{{ review.displayName }}</strong>
+                  <span>★ {{ review.rating }} · {{ review.createdAt }}</span>
+                </div>
+                <p>{{ review.comment }}</p>
+              </article>
+            } @empty {
+              <p class="reviews-note">No reviews yet. Be the first verified customer to review this supplement.</p>
+            }
+          </div>
+        }
+      }
+    </section>
+  } @else if (!loading() && !error()) {
+    <section class="ui-card not-found-card">
+      <h1>Supplement not found</h1>
+      <p>This supplement is no longer available in our catalog.</p>
+      <a routerLink="/products" class="ui-btn ui-btn-primary">Back to supplements</a>
+    </section>
+  }
+</div>

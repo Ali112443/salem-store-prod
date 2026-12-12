@@ -1,0 +1,696 @@
+@if (!catalogOnly()) {
+  @let bundlesLoading = bundleService.loading() && bundleService.activeBundles().length === 0;
+  @let hasBundles = bundleService.activeBundles().length > 0;
+
+  @if (bundlesLoading || hasBundles) {
+    <div class="container bundles-top-wrap">
+      <section
+        class="featured-section bundles-section"
+        role="region"
+        aria-labelledby="bundles-section-heading"
+      >
+        <div class="section-head bundles-section-head">
+          <div>
+            <span class="section-eyebrow">Curated Stacks</span>
+            <h2 id="bundles-section-heading">Supplement Bundles</h2>
+          </div>
+
+          @if (hasBundles) {
+            <div class="bundles-nav-controls" aria-label="Supplement bundles scroll controls">
+              <button
+                type="button"
+                class="ui-icon-btn bundles-arrow-btn"
+                [disabled]="!canScrollBundlesPrev()"
+                (click)="scrollBundles(-1)"
+                aria-controls="bundles-scroller"
+                aria-label="Previous supplement bundles"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="ui-icon-btn bundles-arrow-btn"
+                [disabled]="!canScrollBundlesNext()"
+                (click)="scrollBundles(1)"
+                aria-controls="bundles-scroller"
+                aria-label="Next supplement bundles"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          }
+        </div>
+
+        <div
+          class="bundles-scroller-shell"
+          [class.can-scroll-prev]="hasBundles && canScrollBundlesPrev()"
+          [class.can-scroll-next]="hasBundles && canScrollBundlesNext()"
+        >
+          @if (bundlesLoading) {
+            <div
+              class="bundles-track"
+              aria-busy="true"
+              aria-label="Loading supplement bundles"
+            >
+              @for (slot of bundleSkeletonSlots; track slot) {
+                <div class="ui-card bundle-card bundle-skeleton-card">
+                  <div class="ui-skeleton bundle-media bundle-skeleton-media"></div>
+                  <div class="bundle-body bundle-skeleton-body">
+                    <div class="ui-skeleton skeleton-line lg"></div>
+                    <div class="ui-skeleton skeleton-line sm"></div>
+                    <div class="ui-skeleton skeleton-line md"></div>
+                    <div class="bundle-skeleton-items">
+                      <div class="ui-skeleton bundle-skeleton-pill"></div>
+                      <div class="ui-skeleton bundle-skeleton-pill"></div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div
+              #bundlesScroller
+              id="bundles-scroller"
+              class="bundles-track"
+              tabindex="0"
+              role="group"
+              aria-label="Scrollable supplement bundles list — use left and right arrow keys to scroll"
+              (scroll)="updateBundlesScrollState()"
+              (keydown)="onBundlesKeydown($event)"
+            >
+              @for (bundle of bundleService.activeBundles(); track bundle.id; let idx = $index) {
+                <article class="ui-card bundle-card">
+                  <div class="bundle-media">
+                    @if (bundle.image) {
+                      <img
+                        [src]="bundle.image"
+                        [alt]="bundleImageAlt(bundle)"
+                        width="1600"
+                        height="500"
+                        [attr.loading]="idx > 1 ? 'lazy' : null"
+                        decoding="async"
+                        (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                      />
+                    } @else {
+                      <div class="bundle-placeholder" aria-hidden="true">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M16.5 9.4 7.55 4.24"></path>
+                          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                          <polyline points="3.29 7 12 12 20.71 7"></polyline>
+                          <line x1="12" x2="12" y1="22" y2="12"></line>
+                        </svg>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="bundle-body">
+                    <div class="bundle-header">
+                      <h3>{{ bundle.name }}</h3>
+                      <div class="bundle-price-row">
+                        <strong>{{ storeConfig.currencyCode() }} {{ bundle.price | number }}</strong>
+                        @if (bundle.regularValue > bundle.price) {
+                          <del>{{ storeConfig.currencyCode() }} {{ bundle.regularValue | number }}</del>
+                          <span class="ui-badge card-gold-pill bundle-save-badge">
+                            Save {{ storeConfig.currencyCode() }} {{ bundle.regularValue - bundle.price | number }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    @if (bundle.description) {
+                      <p class="bundle-desc">{{ bundle.description }}</p>
+                    }
+
+                    @if (bundle.items.length > 0) {
+                      <div class="bundle-includes">
+                        <span class="bundle-includes-label">Included supplements</span>
+                        <ul class="bundle-item-list">
+                          @for (item of bundle.items; track item.id) {
+                            <li>
+                              <a [routerLink]="['/product', item.productId]" class="bundle-item-link">
+                                <span class="bundle-item-qty">{{ item.quantity }}×</span>
+                                <span class="bundle-item-name">{{ item.productName }}</span>
+                                @if (item.variantSize) {
+                                  <span class="bundle-item-size">{{ formatScoopSize(item.variantSize) }}</span>
+                                }
+                              </a>
+                            </li>
+                          }
+                        </ul>
+                      </div>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  }
+
+  @let cfg = storeConfig.config();
+  @let threshold = cfg?.free_shipping_threshold ?? 0;
+  @let methods = cfg?.payment_methods ?? [];
+  @let activeAreas = storeConfig.areas().filter((a) => a.active);
+
+  <section
+    class="hero-banner"
+    [class.has-bundles-above]="bundlesLoading || hasBundles"
+    aria-label="Featured supplements banner"
+  >
+    <div class="hero-spotlight" aria-hidden="true"></div>
+    <div class="hero-atmosphere" aria-hidden="true"></div>
+    <div class="hero-grain" aria-hidden="true"></div>
+
+    <div class="hero-main">
+      <div class="container hero-inner">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="hero-eyebrow">
+              {{ heroCopy.eyebrow }}
+            </span>
+            <h1>
+              <span class="hero-headline-line">{{ heroCopy.headlineLine1 }}</span>
+              <span class="hero-headline-line">{{ heroCopy.headlineLine2 }}</span>
+            </h1>
+            <p>{{ heroCopy.paragraph }}</p>
+            <div class="hero-actions">
+              <a routerLink="/products" class="ui-btn hero-btn-primary">
+                <span>Shop supplements</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14"></path>
+                  <path d="m12 5 7 7-7 7"></path>
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-visual-glow"></div>
+            <div class="hero-visual-stage">
+              <img
+                class="hero-visual-img"
+                [src]="heroArtPath"
+                alt=""
+                width="959"
+                height="540"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (threshold > 0 || methods.length || activeAreas.length) {
+      <div class="hero-bottom">
+        <div class="hero-trust-strip" aria-label="Store highlights">
+          <div class="container hero-trust-inner">
+            @if (threshold > 0) {
+              <div class="hero-trust-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path>
+                  <path d="M15 18H9"></path>
+                  <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path>
+                  <circle cx="17" cy="18" r="2"></circle>
+                  <circle cx="7" cy="18" r="2"></circle>
+                </svg>
+                <span>Free shipping over {{ storeConfig.currencyCode() ? storeConfig.currencyCode() + ' ' : '' }}{{ threshold | number: '1.0-0' }}</span>
+              </div>
+            }
+
+            @if (methods.length) {
+              <div class="hero-trust-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+                  <line x1="2" x2="22" y1="10" y2="10"></line>
+                </svg>
+                <span>
+                  @for (m of methods; track m; let last = $last) {
+                    {{ m === 'cash_on_delivery' ? 'Cash on Delivery' : m === 'instapay' ? 'InstaPay' : 'Vodafone Cash' }}{{ !last ? ' · ' : '' }}
+                  }
+                </span>
+              </div>
+            }
+
+            @if (activeAreas.length) {
+              <div class="hero-trust-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>Delivery across {{ activeAreas.length }} {{ activeAreas.length === 1 ? 'area' : 'areas' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+}
+
+<div class="container storefront-page">
+  @if (catalogOnly()) {
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <span class="crumb-current">Supplements</span>
+    </nav>
+  }
+
+  <!-- 1. OFFERS SECTION (hidden automatically when empty) -->
+  @if (!catalogOnly() && productService.offers().length > 0) {
+    <section class="featured-section offers-section" aria-label="Special offers">
+      <div class="section-head">
+        <div>
+          <span class="section-eyebrow">Limited-Time Pricing</span>
+          <h2>Special Offers</h2>
+        </div>
+        <a routerLink="/products" class="ui-link">View all supplements</a>
+      </div>
+
+      <div class="product-grid">
+        @for (offer of productService.offers(); track offer.id) {
+          <article class="ui-card product-card is-offer-card">
+            <div class="card-media">
+              <a [routerLink]="['/product', offer.id]" class="card-media-link">
+                <img
+                  [src]="offer.image"
+                  [alt]="offer.name"
+                  width="800"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                  (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                />
+              </a>
+
+              <div class="card-badges">
+                @if (offer.stock < 1) {
+                  <span class="ui-badge is-negative card-pill">Unavailable</span>
+                } @else if (offer.oldPrice && offer.oldPrice > offer.price) {
+                  <span class="ui-badge card-gold-pill card-pill">
+                    Save {{ discountPercent(offer.price, offer.oldPrice) }}%
+                  </span>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="ui-icon-btn card-wish-btn"
+                [class.is-favorite]="store.wishlist().includes(offer.id)"
+                (click)="store.toggleWishlist(offer.id)"
+                [attr.aria-label]="store.wishlist().includes(offer.id) ? 'Remove ' + offer.name + ' from wishlist' : 'Save ' + offer.name + ' to wishlist'"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" [attr.fill]="store.wishlist().includes(offer.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="card-body">
+              <div class="card-meta">
+                <span class="card-category">{{ categoryDisplayLabel(offer.category) }}</span>
+                @if (offer.reviews > 0) {
+                  <span class="card-rating">★ {{ offer.rating }}</span>
+                }
+              </div>
+
+              <a [routerLink]="['/product', offer.id]" class="card-title">{{ offer.name }}</a>
+
+              @if (offer.sizes.length) {
+                <p class="card-scoops">{{ formatSizesSummary(offer.sizes) }}</p>
+              }
+
+              <div class="card-price-row">
+                <strong>{{ storeConfig.currencyCode() }} {{ offer.price | number }}</strong>
+                @if (offer.oldPrice) {
+                  <del>{{ storeConfig.currencyCode() }} {{ offer.oldPrice | number }}</del>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="ui-btn ui-btn-secondary ui-btn-sm ui-btn-block card-add-btn"
+                [disabled]="offer.stock < 1"
+                (click)="quickAdd(offer)"
+              >
+                @if (offer.stock > 0) {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                  <span>Add to cart</span>
+                } @else {
+                  <span>Unavailable</span>
+                }
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 2. MAIN PRODUCT CATALOG WITH 10/PAGE SERVER-SIDE PAGINATION -->
+  <section class="catalog-section" id="collection" aria-label="Supplement catalog">
+    <p class="sr-only" role="status" aria-live="polite">{{ addNotice() }}</p>
+    <div class="section-head">
+      <div>
+        @if (catalogOnly()) {
+          <h1 class="catalog-title">
+            {{ category() === 'All' ? 'All Supplements' : categoryDisplayLabel(category()) }}
+          </h1>
+        } @else {
+          <span class="section-eyebrow">Full Lineup</span>
+          <h2>
+            {{ category() === 'All' ? 'All Supplements' : categoryDisplayLabel(category()) }}
+          </h2>
+        }
+        <p class="section-sub">
+          @if (totalCount() > 0) {
+            Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ totalCount() }} {{ totalCount() === 1 ? 'supplement' : 'supplements' }}
+          } @else if (!productService.loading()) {
+            0 supplements found
+          } @else {
+            Loading supplements…
+          }
+        </p>
+      </div>
+      @if (!catalogOnly()) {
+        <a routerLink="/products" class="ui-link">Open full catalog</a>
+      }
+    </div>
+
+    <div class="ui-card toolbar-card">
+      <div class="category-pills" role="group" aria-label="Filter by supplement category">
+        <button
+          type="button"
+          class="cat-pill"
+          [class.is-active]="category() === 'All'"
+          (click)="setCategory('All')"
+        >
+          All
+        </button>
+        @for (cat of supplementCategories; track cat.value) {
+          <button
+            type="button"
+            class="cat-pill"
+            [class.is-active]="category() === cat.value"
+            (click)="setCategory(cat.value)"
+          >
+            {{ cat.label }}
+          </button>
+        }
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="ui-search catalog-search">
+          <input
+            type="search"
+            placeholder="Filter supplements…"
+            aria-label="Filter supplements by name"
+            [value]="queryInput()"
+            (input)="onSearchInput($any($event.target).value)"
+          />
+          <span class="ui-search-btn" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+          </span>
+        </div>
+
+        <span class="toolbar-count" role="status" aria-live="polite">
+          @if (productService.loading()) {
+            Updating…
+          } @else {
+            {{ totalCount() }} {{ totalCount() === 1 ? 'result' : 'results' }}
+          }
+        </span>
+
+        <select
+          class="ui-select toolbar-select"
+          aria-label="Sort supplements"
+          [value]="sort()"
+          (change)="setSort($any($event.target).value)"
+        >
+          <option value="featured">Sort: Featured</option>
+          <option value="newest">Sort: Newest</option>
+          <option value="low">Price: Low to high</option>
+          <option value="high">Price: High to low</option>
+        </select>
+
+        <select
+          class="ui-select toolbar-select"
+          aria-label="Maximum price"
+          [value]="'' + maxPrice()"
+          (change)="setMaxPrice(+$any($event.target).value)"
+        >
+          <option value="99999">Any price</option>
+          <option value="1000">Up to {{ storeConfig.currencyCode() }} 1,000</option>
+          <option value="2000">Up to {{ storeConfig.currencyCode() }} 2,000</option>
+          <option value="3500">Up to {{ storeConfig.currencyCode() }} 3,500</option>
+        </select>
+      </div>
+
+    </div>
+
+    @if (urlQuery()) {
+      <div class="ui-card search-results-bar" role="status">
+        <span>
+          Results for <strong>"{{ urlQuery() }}"</strong> ({{ totalCount() }})
+        </span>
+        <button type="button" class="ui-link" (click)="clearSearch()">Clear search</button>
+      </div>
+    }
+
+    @if (productService.error()) {
+      <div class="ui-state-box is-error" role="alert">
+        <p>{{ productService.error() }}</p>
+      </div>
+    }
+
+    @if (productService.loading()) {
+      <div class="product-grid" aria-busy="true" aria-label="Loading supplements">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="ui-card skeleton-card">
+            <div class="ui-skeleton skeleton-thumb"></div>
+            <div class="skeleton-body">
+              <div class="ui-skeleton skeleton-line sm"></div>
+              <div class="ui-skeleton skeleton-line lg"></div>
+              <div class="ui-skeleton skeleton-line md"></div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (!productService.error() && productService.products().length === 0) {
+      <div class="ui-state-box empty-catalog">
+        <h3>No supplements found</h3>
+        <p>
+          @if (urlQuery()) {
+            No supplements matched "{{ urlQuery() }}".
+          } @else if (category() !== 'All') {
+            No active supplements in {{ categoryDisplayLabel(category()) }} right now.
+          } @else {
+            No active supplements match your current filters.
+          }
+        </p>
+        @if (category() !== 'All' || urlQuery() || maxPrice() < 99999) {
+          <button type="button" class="ui-btn ui-btn-secondary" (click)="resetFilters()">
+            Reset filters
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="product-grid">
+        @for (product of productService.products(); track product.id; let idx = $index) {
+          <article class="ui-card product-card">
+            <div class="card-media">
+              <a [routerLink]="['/product', product.id]" class="card-media-link">
+                <img
+                  [src]="product.image"
+                  [alt]="product.name"
+                  width="800"
+                  height="800"
+                  decoding="async"
+                  [attr.fetchpriority]="idx < 2 ? 'high' : null"
+                  [attr.loading]="idx > 3 ? 'lazy' : null"
+                  (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                />
+              </a>
+
+              @if (labelSrc(product)) {
+                <img
+                  class="card-label-img"
+                  [class.is-visible]="labelPreviewId() === product.id"
+                  [src]="labelSrc(product)"
+                  [alt]="product.name + ' nutrition label'"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <button
+                  type="button"
+                  class="card-label-toggle"
+                  [class.is-active]="labelPreviewId() === product.id"
+                  (click)="toggleLabelPreview(product.id)"
+                  [attr.aria-pressed]="labelPreviewId() === product.id"
+                  [attr.aria-label]="
+                    labelPreviewId() === product.id
+                      ? 'Show the front of ' + product.name
+                      : 'Show the nutrition label of ' + product.name
+                  "
+                >
+                  {{ labelPreviewId() === product.id ? 'Front' : 'Label' }}
+                </button>
+              }
+
+              <div class="card-badges">
+                @if (product.stock < 1) {
+                  <span class="ui-badge is-negative card-pill">Unavailable</span>
+                } @else if (product.oldPrice && product.oldPrice > product.price) {
+                  <span class="ui-badge card-gold-pill card-pill">
+                    -{{ discountPercent(product.price, product.oldPrice) }}%
+                  </span>
+                } @else if (product.badge) {
+                  <span class="ui-badge card-tag card-pill">{{ product.badge }}</span>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="ui-icon-btn card-wish-btn"
+                [class.is-favorite]="store.wishlist().includes(product.id)"
+                (click)="store.toggleWishlist(product.id)"
+                [attr.aria-label]="store.wishlist().includes(product.id) ? 'Remove ' + product.name + ' from wishlist' : 'Save ' + product.name + ' to wishlist'"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" [attr.fill]="store.wishlist().includes(product.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="card-quick-add"
+                [class.is-added]="justAdded(product.id)"
+                [disabled]="product.stock < 1"
+                (click)="quickAdd(product)"
+                [attr.aria-label]="
+                  product.stock < 1
+                    ? product.name + ' is unavailable'
+                    : justAdded(product.id)
+                      ? product.name + ' added to cart'
+                      : 'Add ' + product.name + ' to cart'
+                "
+              >
+                @if (justAdded(product.id)) {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m5 13 4 4L19 7"></path>
+                  </svg>
+                } @else {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                }
+              </button>
+            </div>
+
+            <div class="card-body">
+              <div class="card-meta">
+                <span class="card-category">{{ categoryDisplayLabel(product.category) }}</span>
+                @if (product.reviews > 0) {
+                  <span class="card-rating">★ {{ product.rating }}</span>
+                }
+              </div>
+
+              <a [routerLink]="['/product', product.id]" class="card-title">{{ product.name }}</a>
+
+              @if (product.sizes.length) {
+                <p class="card-scoops">{{ formatSizesSummary(product.sizes) }}</p>
+              }
+
+              <div class="card-price-row">
+                <strong>{{ storeConfig.currencyCode() }} {{ product.price | number }}</strong>
+                @if (product.oldPrice) {
+                  <del>{{ storeConfig.currencyCode() }} {{ product.oldPrice | number }}</del>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="ui-btn ui-btn-secondary ui-btn-sm ui-btn-block card-add-btn"
+                [class.is-added]="justAdded(product.id)"
+                [disabled]="product.stock < 1"
+                (click)="quickAdd(product)"
+              >
+                @if (product.stock > 0) {
+                  @if (justAdded(product.id)) {
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 13 4 4L19 7"></path>
+                    </svg>
+                  } @else {
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14"></path>
+                    </svg>
+                  }
+                  <span>{{ justAdded(product.id) ? 'Added' : 'Add to cart' }}</span>
+                } @else {
+                  <span>Unavailable</span>
+                }
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <nav class="pagination-bar" aria-label="Catalog pagination">
+          <button
+            type="button"
+            class="ui-btn ui-btn-secondary ui-btn-sm pagination-nav-btn"
+            [disabled]="page() <= 1 || productService.loading()"
+            (click)="goToPage(page() - 1)"
+            aria-label="Previous page"
+          >
+            &larr; Previous
+          </button>
+
+          <div class="pagination-pages">
+            @for (token of paginationTokens(); track token.kind === 'page' ? token.page : token.key) {
+              @if (token.kind === 'ellipsis') {
+                <span class="pagination-ellipsis" aria-hidden="true">&hellip;</span>
+              } @else {
+                <button
+                  type="button"
+                  class="pagination-page-btn"
+                  [class.is-active]="token.page === page()"
+                  [attr.aria-current]="token.page === page() ? 'page' : null"
+                  [attr.aria-label]="'Page ' + token.page"
+                  [disabled]="productService.loading()"
+                  (click)="goToPage(token.page)"
+                >
+                  {{ token.page }}
+                </button>
+              }
+            }
+          </div>
+
+          <button
+            type="button"
+            class="ui-btn ui-btn-secondary ui-btn-sm pagination-nav-btn"
+            [disabled]="page() >= totalPages() || productService.loading()"
+            (click)="goToPage(page() + 1)"
+            aria-label="Next page"
+          >
+            Next &rarr;
+          </button>
+        </nav>
+      }
+    }
+  </section>
+</div>

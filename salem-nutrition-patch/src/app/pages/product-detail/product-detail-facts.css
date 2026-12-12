@@ -1,0 +1,226 @@
+/* Supplement facts table on the product page (item 6). Loaded next to product-detail.css. */
+
+.facts-card {
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.facts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.facts-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.facts-serving {
+  color: var(--text-secondary, #b9b9c2);
+  font-size: 0.8125rem;
+}
+
+.facts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.facts-table th,
+.facts-table td {
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--divider, rgba(255, 255, 255, 0.08));
+  text-align: start;
+  vertical-align: top;
+}
+
+.facts-table th {
+  width: 58%;
+  font-weight: 600;
+  color: var(--text-secondary, #b9b9c2);
+}
+
+.facts-table td {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts-table tr:last-child th,
+.facts-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.facts-note,
+.facts-warning {
+  margin: 0.7rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary, #b9b9c2);
+}
+
+.facts-warning {
+  color: #e0a05a;
+}
+
+@media (max-width: 480px) {
+  .facts-card {
+    padding: 1rem 0.9rem 0.9rem;
+  }
+
+  .facts-table {
+    font-size: 0.9375rem;
+  }
+}
+
+/* ---- Gallery: second (label) thumbnail + zoom ---- */
+.gallery-frame img {
+  cursor: zoom-in;
+}
+
+.gallery-thumbs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 0.25rem 0.25rem;
+}
+
+.gallery-thumb {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  background: var(--surface-subtle, #1a1a20);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-thumb.is-selected {
+  border-color: var(--gold-500, #c99a45);
+  box-shadow: 0 0 0 1px var(--gold-500, #c99a45);
+}
+
+.gallery-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(8, 8, 10, 0.94);
+  cursor: zoom-out;
+}
+
+.gallery-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.gallery-zoom-close {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(17, 17, 21, 0.9);
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+
+
+/* ---- nutrition panel (from public.product_nutrition) ---- */
+
+.nutrition-card .nutrition-meta {
+  margin: 0 0 0.75rem;
+  color: var(--text-secondary, #b9b9c2);
+  font-size: 0.8125rem;
+}
+
+.nutrition-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.nutrition-table thead th {
+  padding: 0 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--divider, rgba(255, 255, 255, 0.16));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary, #b9b9c2);
+  text-align: start;
+}
+
+.nutrition-table tbody th,
+.nutrition-table tbody td {
+  padding: 0.55rem 0.25rem;
+  border-bottom: 1px solid var(--divider, rgba(255, 255, 255, 0.08));
+  vertical-align: baseline;
+}
+
+.nutrition-label {
+  font-weight: 600;
+  text-align: start;
+}
+
+.nutrition-en {
+  display: inline-block;
+  margin-inline-start: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary, #b9b9c2);
+}
+
+.nutrition-amount {
+  width: 5.5rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nutrition-table tr.is-sub .nutrition-label {
+  padding-inline-start: 1.1rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.nutrition-table tr.is-sub .nutrition-amount {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.nutrition-note {
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-inline-start: 2px solid var(--divider, rgba(255, 255, 255, 0.16));
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-secondary, #b9b9c2);
+}
+
+.nutrition-source {
+  margin: 0.6rem 0 0;
+  font-size: 0.6875rem;
+  color: var(--text-secondary, #b9b9c2);
+  opacity: 0.8;
+}
