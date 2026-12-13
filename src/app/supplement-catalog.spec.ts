@@ -18,13 +18,16 @@ import {
 import { applyOutOfStockToCart, checkoutErrorMessage } from './checkout-contract.mjs';
 
 describe('Supplements catalog, validation, and storefront security contracts', () => {
-  it('defines the exact 5 canonical lowercase supplement categories', () => {
+  it('defines the canonical lowercase supplement categories', () => {
     expect(SUPPLEMENT_CATEGORIES.map((c) => c.value)).toEqual([
       'protein',
       'creatine',
       'mass gainer',
       'pre workout',
       'carb',
+      'fat burner',
+      'vitamins',
+      'other',
     ]);
     expect(isSupplementCategory('protein')).toBe(true);
     expect(isSupplementCategory('Mass Gainer')).toBe(true);
@@ -39,6 +42,10 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     expect(categoryDisplayLabel('mass gainer')).toBe('Mass Gainer');
     expect(categoryDisplayLabel('pre workout')).toBe('Pre-Workout');
     expect(categoryDisplayLabel('carb')).toBe('Carb');
+    expect(categoryDisplayLabel('fat burner')).toBe('Fat Burner');
+    expect(categoryDisplayLabel('vitamins')).toBe('Vitamins');
+    expect(categoryDisplayLabel('other')).toBe('Accessories');
+    expect(normalizeCategoryParam('Fat Burner')).toBe('fat burner');
   });
 
   it('formats scoop package sizes and cleans neutral Standard color from labels', () => {

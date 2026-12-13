@@ -4,10 +4,12 @@ export type SupplementCategory =
   | 'mass gainer'
   | 'pre workout'
   | 'carb'
+  | 'fat burner'
+  | 'vitamins'
   | 'other'
   ;
 
-export type CatalogCategoryFilter = 'All' | 'Other' | SupplementCategory;
+export type CatalogCategoryFilter = 'All' | SupplementCategory;
 
 export interface SupplementCategoryOption {
   readonly value: SupplementCategory;
@@ -17,7 +19,8 @@ export interface SupplementCategoryOption {
 /**
  * Canonical fixed supplement categories.
  * Stored and queried in lowercase; rendered with capitalized labels.
- * All five are always visible in storefront navigation, even when empty.
+ * All are always visible in storefront navigation, even when empty.
+ * 'other' is displayed as "Accessories" and stays last as the catch-all.
  */
 export const SUPPLEMENT_CATEGORIES: readonly SupplementCategoryOption[] = [
   { value: 'protein', label: 'Protein' },
@@ -25,6 +28,8 @@ export const SUPPLEMENT_CATEGORIES: readonly SupplementCategoryOption[] = [
   { value: 'mass gainer', label: 'Mass Gainer' },
   { value: 'pre workout', label: 'Pre-Workout' },
   { value: 'carb', label: 'Carb' },
+  { value: 'fat burner', label: 'Fat Burner' },
+  { value: 'vitamins', label: 'Vitamins' },
   { value: 'other', label: 'Accessories' },
 ] as const;
 

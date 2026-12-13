@@ -23,6 +23,9 @@ const ALLOWED_CATEGORIES = new Set([
   'mass gainer',
   'pre workout',
   'carb',
+  'fat burner',
+  'vitamins',
+  'other',
 ]);
 
 const CATEGORY_SUGGESTIONS = new Map([
@@ -37,6 +40,16 @@ const CATEGORY_SUGGESTIONS = new Map([
   ['carbs', 'carb'],
   ['carbohydrate', 'carb'],
   ['carbohydrates', 'carb'],
+  ['fat burner', 'fat burner'],
+  ['fat-burner', 'fat burner'],
+  ['fatburner', 'fat burner'],
+  ['fat burners', 'fat burner'],
+  ['vitamins', 'vitamins'],
+  ['vitamin', 'vitamins'],
+  ['multivitamin', 'vitamins'],
+  ['other', 'other'],
+  ['accessories', 'other'],
+  ['accessory', 'other'],
 ]);
 
 const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
