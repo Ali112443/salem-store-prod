@@ -11,10 +11,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Params, Router, RouterLink, Scroll } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { map } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { StoreService, Product } from '../../store.service';
 import { ProductService } from '../../product.service';
 import { StoreConfigService } from '../../store-config.service';
@@ -85,6 +85,9 @@ export class Home implements OnInit, OnDestroy {
   readonly skeletonSlots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   readonly bundleSkeletonSlots = [1, 2, 3];
   readonly bundlesScroller = viewChild<ElementRef<HTMLElement>>('bundlesScroller');
+  readonly catalogSection = viewChild<ElementRef<HTMLElement>>('catalogSection');
+  private lastScrollCategory: CatalogCategoryFilter = this.category();
+  private lastScrollPage = this.page();
   readonly canScrollBundlesPrev = signal(false);
   readonly canScrollBundlesNext = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -144,6 +147,28 @@ export class Home implements OnInit, OnDestroy {
   });
 
   constructor() {
+    // The router emits Scroll once the new view has rendered. Scroll to the catalog
+    // only for user-driven category/page changes or header category links (#collection),
+    // never on the very first app load and never on back/forward (position restore).
+    this.router.events
+      .pipe(
+        filter((e): e is Scroll => e instanceof Scroll),
+        takeUntilDestroyed(),
+      )
+      .subscribe((e) => {
+        const params = this.route.snapshot.queryParamMap;
+        const cat = normalizeCategoryParam(params.get('category'));
+        const pg = parsePositivePage(params.get('page'));
+        const changed = cat !== this.lastScrollCategory || pg !== this.lastScrollPage;
+        this.lastScrollCategory = cat;
+        this.lastScrollPage = pg;
+
+        if (e.position || e.routerEvent.id === 1) return;
+        if (changed || e.anchor === 'collection') {
+          this.scrollToCatalog();
+        }
+      });
+
     effect(() => {
       const q = this.urlQuery();
       this.queryInput.set(q);
@@ -216,6 +241,15 @@ export class Home implements OnInit, OnDestroy {
       relativeTo: this.route,
       queryParams,
       queryParamsHandling: 'merge',
+      // We scroll to the catalog ourselves (see the Scroll subscription).
+      scroll: 'manual',
+    });
+  }
+
+  private scrollToCatalog() {
+    this.catalogSection()?.nativeElement.scrollIntoView({
+      behavior: this.scrollBehavior(),
+      block: 'start',
     });
   }
 
@@ -263,9 +297,6 @@ export class Home implements OnInit, OnDestroy {
     const clamped = Math.min(this.totalPages(), Math.max(1, targetPage));
     if (clamped === this.page()) return;
     this.updateCatalogUrl({ page: clamped });
-    if (typeof document !== 'undefined') {
-      document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   }
 
   quickAdd(product: Product) {

@@ -242,7 +242,8 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  scroll-margin-top: 1rem;
+  /* land below the sticky header + category bar */
+  scroll-margin-top: calc(var(--demo-banner-offset) + var(--header-height) + var(--catbar-height) + 1rem);
 }
 
 .section-eyebrow {
