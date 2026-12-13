@@ -345,7 +345,7 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14"></path>
                   </svg>
-                  <span>Add to cart</span>
+                  <span>{{ needsFlavorChoice(offer) ? 'Choose flavor' : 'Add to cart' }}</span>
                 } @else {
                   <span>Unavailable</span>
                 }
@@ -583,9 +583,11 @@
                 [attr.aria-label]="
                   product.stock < 1
                     ? product.name + ' is unavailable'
-                    : justAdded(product.id)
-                      ? product.name + ' added to cart'
-                      : 'Add ' + product.name + ' to cart'
+                    : needsFlavorChoice(product)
+                      ? 'Choose a flavor for ' + product.name
+                      : justAdded(product.id)
+                        ? product.name + ' added to cart'
+                        : 'Add ' + product.name + ' to cart'
                 "
               >
                 @if (justAdded(product.id)) {
@@ -611,7 +613,12 @@
               <a [routerLink]="['/product', product.id]" class="card-title">{{ product.name }}</a>
 
               @if (product.sizes.length) {
-                <p class="card-scoops">{{ formatSizesSummary(product.sizes) }}</p>
+                <p class="card-scoops">
+                  {{ formatSizesSummary(product.sizes) }}
+                  @if (flavorCount(product) > 1) {
+                    · {{ flavorCount(product) }} flavors
+                  }
+                </p>
               }
 
               <div class="card-price-row">
@@ -638,7 +645,7 @@
                       <path d="M12 5v14M5 12h14"></path>
                     </svg>
                   }
-                  <span>{{ justAdded(product.id) ? 'Added' : 'Add to cart' }}</span>
+                  <span>{{ justAdded(product.id) ? 'Added' : needsFlavorChoice(product) ? 'Choose flavor' : 'Add to cart' }}</span>
                 } @else {
                   <span>Unavailable</span>
                 }

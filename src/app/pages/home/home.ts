@@ -30,6 +30,7 @@ import {
   HERO_COPY,
   INTERNAL_NEUTRAL_COLOR,
   normalizeCategoryParam,
+  productFlavors,
   SUPPLEMENT_CATEGORIES,
 } from '../../supplement-catalog';
 
@@ -299,7 +300,20 @@ export class Home implements OnInit, OnDestroy {
     this.updateCatalogUrl({ page: clamped });
   }
 
+  /** Products with several flavors are not quick-added: the customer picks a flavor on the product page. */
+  needsFlavorChoice(product: Product): boolean {
+    return productFlavors(product.colors, product.variants).length > 1;
+  }
+
+  flavorCount(product: Product): number {
+    return productFlavors(product.colors, product.variants).length;
+  }
+
   quickAdd(product: Product) {
+    if (this.needsFlavorChoice(product)) {
+      void this.router.navigate(['/product', product.id]);
+      return;
+    }
     const firstAvail = (product.variants ?? []).find((v) => v.active && v.available);
     const size = firstAvail?.size ?? product.sizes[0] ?? '';
     const color = firstAvail?.color ?? product.colors[0] ?? INTERNAL_NEUTRAL_COLOR;

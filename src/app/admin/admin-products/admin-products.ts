@@ -23,9 +23,11 @@ import {
   categoryDisplayLabel,
   cleanStockAlertLabel,
   formatScoopSize,
+  formatVariantLabel,
   INTERNAL_NEUTRAL_COLOR,
   isSupplementCategory,
   isValidOptionalHttpsUrl,
+  productFlavors,
   SUPPLEMENT_CATEGORIES,
   SupplementCategory,
   validateOldPrice,
@@ -67,6 +69,7 @@ export class AdminProducts implements OnInit, OnDestroy {
   readonly presetScoopCounts = ['30', '60', '90', '120'] as const;
   readonly categoryDisplayLabel = categoryDisplayLabel;
   readonly formatScoopSize = formatScoopSize;
+  readonly formatVariantLabel = formatVariantLabel;
   readonly cleanStockAlertLabel = cleanStockAlertLabel;
 
   readonly activeTab = toSignal(
@@ -118,6 +121,9 @@ export class AdminProducts implements OnInit, OnDestroy {
   readonly previewImage = signal<string | null>(null);
   readonly scoopSizesDraft = signal<string[]>(['30', '60']);
   readonly newScoopInput = signal('');
+  /** Visible flavors of the product being edited. Empty = unflavored (stored as the internal 'Standard'). */
+  readonly flavorsDraft = signal<string[]>([]);
+  readonly newFlavorInput = signal('');
   readonly sizesTouched = signal(false);
   readonly oldPriceDraft = signal('');
   readonly currentPriceSignal = signal(0);
@@ -430,6 +436,31 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.scoopSizesDraft.update((list) => list.filter((s) => s !== size));
   }
 
+  // Flavors Manager in Product Drawer (stored in products.colors / product_variants.color)
+  addFlavor(raw?: string) {
+    const candidate = (raw ?? this.newFlavorInput()).replace(/\s+/g, ' ').trim();
+    if (!candidate) return;
+    if (candidate.length > 60) {
+      this.notify('Flavor must be 60 characters or fewer.', 'error');
+      return;
+    }
+    if (candidate.toLowerCase() === INTERNAL_NEUTRAL_COLOR.toLowerCase()) {
+      this.notify(`"${INTERNAL_NEUTRAL_COLOR}" is reserved for unflavored products. Leave flavors empty instead.`, 'error');
+      return;
+    }
+    const existing = this.flavorsDraft();
+    if (!existing.some((f) => f.toLowerCase() === candidate.toLowerCase())) {
+      this.flavorsDraft.set([...existing, candidate]);
+    }
+    if (raw === undefined) {
+      this.newFlavorInput.set('');
+    }
+  }
+
+  removeFlavor(flavor: string) {
+    this.flavorsDraft.update((list) => list.filter((f) => f !== flavor));
+  }
+
   onPriceInput(raw: string) {
     this.currentPriceSignal.set(Number(raw) || 0);
   }
@@ -448,6 +479,8 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.oldPriceDraft.set('');
     this.scoopSizesDraft.set(['30', '60']);
     this.sizesTouched.set(false);
+    this.flavorsDraft.set([]);
+    this.newFlavorInput.set('');
     this.drawerOpen.set(true);
   }
 
@@ -471,6 +504,9 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.scoopSizesDraft.set(sizes.length ? sizes : ['30']);
     this.newScoopInput.set('');
     this.sizesTouched.set(false);
+    // Keep the product's flavors (colors other than the internal 'Standard') so saving never drops them.
+    this.flavorsDraft.set(productFlavors(product.colors));
+    this.newFlavorInput.set('');
     this.file = null;
     const input = this.fileInput();
     if (input) input.nativeElement.value = '';
@@ -497,6 +533,8 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.scoopSizesDraft.set(['30', '60']);
     this.newScoopInput.set('');
     this.sizesTouched.set(false);
+    this.flavorsDraft.set([]);
+    this.newFlavorInput.set('');
     const input = this.fileInput();
     if (input) input.nativeElement.value = '';
   }
@@ -514,6 +552,9 @@ export class AdminProducts implements OnInit, OnDestroy {
     // Commit any pending typed scoop number before validating
     if (this.newScoopInput().trim()) {
       this.addScoopSize();
+    }
+    if (this.newFlavorInput().trim()) {
+      this.addFlavor();
     }
     this.sizesTouched.set(true);
 
@@ -550,7 +591,8 @@ export class AdminProducts implements OnInit, OnDestroy {
         price: Number(value.price),
         old_price: oldCheck.parsed,
         description: value.description.trim(),
-        colors: [INTERNAL_NEUTRAL_COLOR],
+        // Unflavored products keep the internal neutral value exactly as before.
+        colors: this.flavorsDraft().length ? this.flavorsDraft() : [INTERNAL_NEUTRAL_COLOR],
         sizes,
       };
 
@@ -586,7 +628,7 @@ export class AdminProducts implements OnInit, OnDestroy {
       const uploadedUrl = await this.productService.uploadImage(selected);
       await this.productService.setVariantImage(variant.id, uploadedUrl, variant.image ?? null);
       this.setVariantStatus(variant.id, 'saved');
-      this.notify(`Updated image for ${formatScoopSize(variant.size)}.`);
+      this.notify(`Updated image for ${formatVariantLabel(variant.size, variant.color)}.`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not upload size image.';
       this.setVariantStatus(variant.id, 'error', msg);
@@ -603,7 +645,7 @@ export class AdminProducts implements OnInit, OnDestroy {
     try {
       await this.productService.setVariantImage(variant.id, null, variant.image);
       this.setVariantStatus(variant.id, 'saved');
-      this.notify(`Cleared custom image for ${formatScoopSize(variant.size)}.`);
+      this.notify(`Cleared custom image for ${formatVariantLabel(variant.size, variant.color)}.`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not clear size image.';
       this.setVariantStatus(variant.id, 'error', msg);
@@ -650,7 +692,7 @@ export class AdminProducts implements OnInit, OnDestroy {
 
   requestToggleVariant(variant: ProductVariant) {
     const nextActive = !variant.active;
-    const label = formatScoopSize(variant.size);
+    const label = formatVariantLabel(variant.size, variant.color);
     this.confirmDialog.set({
       title: `${nextActive ? 'Enable' : 'Disable'} package size?`,
       body: `${nextActive ? 'Enable' : 'Disable'} ${label}?`,

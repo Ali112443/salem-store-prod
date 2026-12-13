@@ -6,12 +6,15 @@ import {
   cleanStockAlertLabel,
   computeHorizontalScrollDelta,
   computeHorizontalScrollMetrics,
+  flavorLabel,
   formatScoopSize,
+  formatVariantLabel,
   HERO_COPY,
   INTERNAL_NEUTRAL_COLOR,
   isSupplementCategory,
   isValidOptionalHttpsUrl,
   normalizeCategoryParam,
+  productFlavors,
   SUPPLEMENT_CATEGORIES,
   validateOldPrice,
 } from './supplement-catalog';
@@ -52,9 +55,30 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     expect(formatScoopSize('30')).toBe('30 Scoops');
     expect(formatScoopSize('1')).toBe('1 Scoop');
     expect(formatScoopSize('60 Scoops')).toBe('60 Scoops');
+    expect(formatScoopSize('Standard')).toBe('Standard Scoops');
+    expect(formatScoopSize('3 kg')).toBe('3 kg');
+    expect(formatScoopSize('60 tablets')).toBe('60 tablets');
+    expect(formatScoopSize('30 servings')).toBe('30 servings');
     expect(formatScoopSize('')).toBe('');
     expect(INTERNAL_NEUTRAL_COLOR).toBe('Standard');
     expect(cleanStockAlertLabel('Whey Isolate (Standard / 60)')).toBe('Whey Isolate (60 Scoops)');
+    expect(cleanStockAlertLabel('Iso Whey (Chocolate / 30)')).toBe('Iso Whey (30 Scoops · Chocolate)');
+  });
+
+  it('treats variant color as flavor and hides the internal Standard value', () => {
+    expect(flavorLabel('Standard')).toBe('');
+    expect(flavorLabel(' standard ')).toBe('');
+    expect(flavorLabel(null)).toBe('');
+    expect(flavorLabel('Chocolate')).toBe('Chocolate');
+    expect(formatVariantLabel('30', 'Standard')).toBe('30 Scoops');
+    expect(formatVariantLabel('30', 'Vanilla')).toBe('30 Scoops · Vanilla');
+    expect(productFlavors(['Standard'], [{ color: 'Standard', active: true }])).toEqual([]);
+    expect(
+      productFlavors(['Chocolate', 'Vanilla'], [
+        { color: 'Vanilla', active: true },
+        { color: 'Strawberry', active: false },
+      ]),
+    ).toEqual(['Vanilla', 'Chocolate']);
   });
 
   it('hides internal Standard color in customer out-of-stock messages while preserving explicit colors', () => {

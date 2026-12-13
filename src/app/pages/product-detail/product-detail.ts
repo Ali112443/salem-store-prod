@@ -11,8 +11,11 @@ import { AuthService } from '../../auth.service';
 import { ReviewService } from '../../review.service';
 import {
   categoryDisplayLabel,
+  flavorLabel,
   formatScoopSize,
+  formatVariantLabel,
   INTERNAL_NEUTRAL_COLOR,
+  productFlavors,
 } from '../../supplement-catalog';
 import { labelImageFor } from '../../product-label-image';
 import { buildFactsRows } from '../../supplement-facts';
@@ -36,6 +39,7 @@ export class ProductDetail {
 
   readonly categoryDisplayLabel = categoryDisplayLabel;
   readonly formatScoopSize = formatScoopSize;
+  readonly formatVariantLabel = formatVariantLabel;
 
   readonly productId = toSignal(
     this.route.paramMap.pipe(map((params) => Number(params.get('id')))),
@@ -46,6 +50,8 @@ export class ProductDetail {
   );
 
   readonly selectedSize = signal('');
+  /** Chosen flavor (a variant color other than the internal 'Standard'); '' when the product has none. */
+  readonly selectedFlavor = signal('');
   readonly quantity = signal(1);
   readonly imageLoaded = signal(false);
   readonly added = signal(false);
@@ -83,11 +89,34 @@ export class ProductDetail {
     return sizes[0] || '';
   });
 
+  /** Visible flavors of this product. Empty for unflavored products (their color is 'Standard'). */
+  readonly flavors = computed<string[]>(() => {
+    const item = this.product();
+    if (!item) return [];
+    return productFlavors(item.colors, item.variants);
+  });
+
+  readonly hasFlavors = computed(() => this.flavors().length > 0);
+
+  readonly activeFlavor = computed(() => {
+    const flavors = this.flavors();
+    if (!flavors.length) return '';
+    const chosen = this.selectedFlavor();
+    if (chosen && flavors.includes(chosen)) return chosen;
+    const size = this.activeSize();
+    return flavors.find((f) => this.isCombinationAvailable(size, f)) ?? flavors[0];
+  });
+
   readonly activeVariant = computed<ProductVariant | null>(() => {
     const item = this.product();
     if (!item) return null;
     const size = this.activeSize();
     const variants = item.variants ?? [];
+    if (this.hasFlavors()) {
+      const flavor = this.activeFlavor();
+      const sameCombo = variants.filter((v) => v.size === size && v.color === flavor);
+      return sameCombo.find((v) => v.active && v.available) ?? sameCombo.find((v) => v.active) ?? sameCombo[0] ?? null;
+    }
     return (
       variants.find((v) => v.size === size && v.active && v.available) ??
       variants.find((v) => v.size === size && v.active) ??
@@ -96,8 +125,12 @@ export class ProductDetail {
     );
   });
 
-  /** Internal color required by create_order RPC contract — hidden from storefront UI. */
+  /**
+   * Variant color sent to create_order. For flavored products it is the chosen flavor;
+   * for unflavored products it is the internal 'Standard' value, hidden from the UI.
+   */
   readonly activeColor = computed(() => {
+    if (this.hasFlavors()) return this.activeFlavor();
     const variant = this.activeVariant();
     if (variant?.color) return variant.color;
     const item = this.product();
@@ -192,6 +225,7 @@ export class ProductDetail {
       if (product) {
         const firstAvail = (product.variants ?? []).find((v) => v.active && v.available);
         this.selectedSize.set(firstAvail?.size ?? product.sizes[0] ?? '');
+        this.selectedFlavor.set(flavorLabel(firstAvail?.color) ? firstAvail!.color : '');
         this.productService.products.update((items) => [
           ...items.filter((item) => item.id !== product.id),
           product,
@@ -208,8 +242,31 @@ export class ProductDetail {
 
   selectSize(size: string) {
     this.selectedSize.set(size);
+    // Keep the chosen flavor when it exists in the new size; otherwise move to one that does.
+    const flavor = this.activeFlavor();
+    if (flavor && !this.isCombinationAvailable(size, flavor)) {
+      const next = this.flavors().find((f) => this.isCombinationAvailable(size, f));
+      if (next) this.selectedFlavor.set(next);
+    }
     this.added.set(false);
     this.quantity.set(1);
+  }
+
+  selectFlavor(flavor: string) {
+    this.selectedFlavor.set(flavor);
+    this.added.set(false);
+    this.quantity.set(1);
+  }
+
+  /** True when this flavor can be bought in the currently selected size. */
+  hasAvailableFlavor(flavor: string): boolean {
+    return this.isCombinationAvailable(this.activeSize(), flavor);
+  }
+
+  private isCombinationAvailable(size: string, color: string): boolean {
+    const item = this.product();
+    if (!item) return false;
+    return (item.variants ?? []).some((v) => v.size === size && v.color === color && v.active && v.available);
   }
 
   stepQuantity(delta: number) {

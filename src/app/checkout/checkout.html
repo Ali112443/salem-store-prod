@@ -53,7 +53,7 @@
               <div class="confirm-line-row">
                 <div>
                   <strong>{{ line.product.name }}</strong>
-                  <small>{{ formatScoopSize(line.size) }} × {{ line.quantity }}</small>
+                  <small>{{ formatVariantLabel(line.size, line.color) }} × {{ line.quantity }}</small>
                 </div>
                 <span>{{ confirmedCurrency() }} {{ line.product.price * line.quantity | number }}</span>
               </div>
@@ -323,7 +323,7 @@
                   />
                   <div class="checkout-item-info">
                     <strong>{{ item.product.name }}</strong>
-                    <small>{{ formatScoopSize(item.size) }} · Qty {{ item.quantity }}</small>
+                    <small>{{ formatVariantLabel(item.size, item.color) }} · Qty {{ item.quantity }}</small>
                   </div>
                   <span class="checkout-item-price">
                     {{ storeConfig.currencyCode() }} {{ item.product.price * item.quantity | number }}

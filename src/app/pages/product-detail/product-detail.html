@@ -40,7 +40,7 @@
           <img
             [src]="gallerySrc()"
             (click)="zoomOpen.set(true)"
-            [alt]="item.name + (showingLabel() ? ' nutrition label' : activeSize() ? ' — ' + formatScoopSize(activeSize()) : '')"
+            [alt]="item.name + (showingLabel() ? ' nutrition label' : activeSize() ? ' — ' + formatVariantLabel(activeSize(), activeColor()) : '')"
             width="720"
             height="720"
             fetchpriority="high"
@@ -143,6 +143,34 @@
                 >
                   <span class="size-pill-main">{{ formatScoopSize(size) }}</span>
                   @if (!available) {
+                    <span class="size-pill-state">Unavailable</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (hasFlavors()) {
+          <div class="option-group">
+            <div class="option-heading">
+              <span class="option-label">Flavor</span>
+              <span class="option-value">{{ activeFlavor() }}</span>
+            </div>
+            <div class="option-pills" role="group" aria-label="Select flavor">
+              @for (flavor of flavors(); track flavor) {
+                @let flavorAvailable = hasAvailableFlavor(flavor);
+                <button
+                  type="button"
+                  class="option-pill size-pill"
+                  [class.is-selected]="activeFlavor() === flavor"
+                  [class.is-unavailable]="!flavorAvailable"
+                  [attr.aria-pressed]="activeFlavor() === flavor"
+                  [attr.aria-label]="flavor + (flavorAvailable ? '' : ' (Unavailable in this size)')"
+                  (click)="selectFlavor(flavor)"
+                >
+                  <span class="size-pill-main">{{ flavor }}</span>
+                  @if (!flavorAvailable) {
                     <span class="size-pill-state">Unavailable</span>
                   }
                 </button>
@@ -261,7 +289,7 @@
       <div class="mobile-add-meta">
         <strong>{{ storeConfig.currencyCode() }} {{ item.price | number }}</strong>
         @if (activeSize()) {
-          <small>{{ formatScoopSize(activeSize()) }}</small>
+          <small>{{ formatVariantLabel(activeSize(), activeColor()) }}</small>
         }
       </div>
       <button

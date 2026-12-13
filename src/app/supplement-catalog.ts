@@ -77,6 +77,9 @@ export function categoryDisplayLabel(value: string | null | undefined): string {
   return CATEGORY_LABELS.get(cleaned) ?? value.trim();
 }
 
+/** Unit words that mean a size label is already complete (e.g. "3 kg", "60 tablets", "30 servings"). */
+const SIZE_UNIT_PATTERN = /\b(scoops?|servings?|capsules?|caps|tablets?|tabs|softgels?|gummies|kg|g|gm|lbs?|ml)\b/i;
+
 /**
  * Formats a stored package size (e.g. "30" -> "30 Scoops").
  * Preserves explicit labels if the admin entered a unit.
@@ -87,10 +90,47 @@ export function formatScoopSize(size: string | null | undefined): string {
   if (/^\d+$/.test(trimmed)) {
     return `${trimmed} ${Number(trimmed) === 1 ? 'Scoop' : 'Scoops'}`;
   }
-  if (/scoop/i.test(trimmed)) {
+  if (SIZE_UNIT_PATTERN.test(trimmed)) {
     return trimmed;
   }
   return `${trimmed} Scoops`;
+}
+
+/**
+ * Flavor stored on a variant. Flavors live in product_variants.color / products.colors[]
+ * (the second variant axis that create_order already validates). The internal neutral
+ * value 'Standard' means "no flavor" and is never shown.
+ */
+export function flavorLabel(color: string | null | undefined): string {
+  const trimmed = (color ?? '').trim();
+  if (!trimmed || trimmed.toLowerCase() === INTERNAL_NEUTRAL_COLOR.toLowerCase()) return '';
+  return trimmed;
+}
+
+/** Distinct visible flavors of a product, in stored order (variants first, then products.colors). */
+export function productFlavors(
+  colors: readonly string[] | null | undefined,
+  variants?: readonly { color: string; active?: boolean }[] | null,
+): string[] {
+  const seen = new Set<string>();
+  for (const v of variants ?? []) {
+    if (v.active === false) continue;
+    const label = flavorLabel(v.color);
+    if (label) seen.add(v.color.trim());
+  }
+  for (const c of colors ?? []) {
+    const label = flavorLabel(c);
+    if (label) seen.add(c.trim());
+  }
+  return [...seen];
+}
+
+/** "30 Scoops · Chocolate" for flavored variants, "30 Scoops" otherwise. */
+export function formatVariantLabel(size: string | null | undefined, color: string | null | undefined): string {
+  const sizeText = formatScoopSize(size);
+  const flavor = flavorLabel(color);
+  if (!flavor) return sizeText;
+  return sizeText ? `${sizeText} · ${flavor}` : flavor;
 }
 
 /** Validates an optional HTTPS-only URL (empty string allowed, max 2048 chars, no whitespace). */
@@ -144,12 +184,16 @@ export function validateOldPrice(
   return { valid: true, parsed, error: null };
 }
 
-/** Strips the internal neutral color ('Standard / ') from stock alert labels for clean admin display. */
+/**
+ * Cleans stock alert labels ("Name (color / size)") for admin display: the internal
+ * neutral color is dropped, a flavor is shown after the size.
+ */
 export function cleanStockAlertLabel(label: string | null | undefined): string {
   const raw = (label ?? '').trim();
   if (!raw) return '';
-  return raw.replace(/\(\s*Standard\s*\/\s*([^)]+)\)/gi, (_m, size: string) => {
-    return `(${formatScoopSize(size)})`;
+  // The stock-alert trigger always appends "(color / size)" at the end of the label.
+  return raw.replace(/\(\s*([^/()]+?)\s*\/\s*([^()]+)\)\s*$/, (_m, color: string, size: string) => {
+    return `(${formatVariantLabel(size.trim(), color)})`;
   });
 }
 

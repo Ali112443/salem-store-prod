@@ -6,7 +6,7 @@ import { ProductService } from '../product.service';
 import { DecimalPipe } from '@angular/common';
 import { PaymentMethod, StoreConfigService } from '../store-config.service';
 import { environment } from '../../environments/environment';
-import { formatScoopSize } from '../supplement-catalog';
+import { flavorLabel, formatScoopSize, formatVariantLabel } from '../supplement-catalog';
 import {
   buildOrderWhatsAppLink,
   normalizeWhatsappRecipient,
@@ -33,6 +33,7 @@ export class Checkout implements OnInit {
   readonly productService = inject(ProductService);
   readonly storeConfig = inject(StoreConfigService);
   readonly formatScoopSize = formatScoopSize;
+  readonly formatVariantLabel = formatVariantLabel;
   readonly complete = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -78,7 +79,8 @@ export class Checkout implements OnInit {
     }
     const unavailableItem = this.store.cart().find((item) => !item.product.active || this.store.variantStock(item.product, item.size, item.color) < 1);
     if (unavailableItem) {
-      const sizeLabel = unavailableItem.size ? ` (${formatScoopSize(unavailableItem.size)})` : '';
+      const variantText = formatVariantLabel(unavailableItem.size, unavailableItem.color);
+      const sizeLabel = variantText ? ` (${variantText})` : '';
       this.error.set(`${unavailableItem.product.name}${sizeLabel} is currently unavailable. Please update your cart before placing your order.`);
       return;
     }
@@ -131,6 +133,7 @@ export class Checkout implements OnInit {
         lines: order.lines.map((line) => ({
           name: line.product.name,
           size: line.size,
+          flavor: flavorLabel(line.color) || null,
           quantity: line.quantity,
           unitPrice: line.product.price,
         })),
@@ -176,9 +179,12 @@ export class Checkout implements OnInit {
   }
   estimatedTotal() { return this.store.subtotal() + (this.estimatedShipping() ?? 0); }
   itemImage(item: CartItem): string {
-    const variantImg = (item.product.variants ?? [])
-      .find((v) => v.size === item.size)
-      ?.image?.trim();
+    const variants = item.product.variants ?? [];
+    // Exact size + flavor first; size-only keeps the previous behavior for unflavored items.
+    const variantImg = (
+      variants.find((v) => v.size === item.size && v.color === item.color && v.image?.trim()) ??
+      variants.find((v) => v.size === item.size)
+    )?.image?.trim();
     return variantImg || item.product.image || '/images/product-placeholder.svg';
   }
   orderPaymentStatus() {

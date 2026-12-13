@@ -60,7 +60,7 @@
               [disabled]="product.stock < 1"
               (click)="quickAdd(product)"
             >
-              {{ product.stock > 0 ? 'Add to cart' : 'Unavailable' }}
+              {{ product.stock > 0 ? (needsFlavorChoice(product) ? 'Choose flavor' : 'Add to cart') : 'Unavailable' }}
             </button>
           </div>
         </article>

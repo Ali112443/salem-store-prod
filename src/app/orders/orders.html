@@ -103,7 +103,7 @@
               </p>
               @for (variant of stats.low_stock_variants; track variant.id) {
                 <p class="snapshot-row">
-                  Product #{{ variant.product_id }} · {{ formatScoopSize(variant.size) }} ·
+                  Product #{{ variant.product_id }} · {{ formatVariantLabel(variant.size, variant.color) }} ·
                   <strong>{{ variant.stock }} left</strong>
                 </p>
               }
@@ -264,7 +264,7 @@
                     />
                     <div class="line-info">
                       <a [routerLink]="['/product', line.product.id]" class="line-name">{{ line.product.name }}</a>
-                      <small>{{ formatScoopSize(line.size) }} · Qty {{ line.quantity }}</small>
+                      <small>{{ formatVariantLabel(line.size, line.color) }} · Qty {{ line.quantity }}</small>
                     </div>
                     <strong class="line-price">
                       {{ order.currencyCode || storeConfig.currencyCode() }} {{ line.product.price * line.quantity | number }}

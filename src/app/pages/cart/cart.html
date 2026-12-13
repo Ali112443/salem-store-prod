@@ -37,6 +37,9 @@
                       @if (item.size) {
                         <span>Package: {{ formatScoopSize(item.size) }}</span>
                       }
+                      @if (flavorLabel(item.color)) {
+                        <span>Flavor: {{ flavorLabel(item.color) }}</span>
+                      }
                       @if (item.quantity > 1) {
                         <span>Unit price: {{ storeConfig.currencyCode() }} {{ item.product.price | number }}</span>
                       }

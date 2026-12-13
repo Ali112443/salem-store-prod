@@ -381,7 +381,7 @@
                         <button type="button" class="prod-name-btn" (click)="toggleExpand(product.id)">
                           {{ product.name }}
                         </button>
-                        <small>#{{ product.id }} &middot; {{ product.variants.length }} package {{ product.variants.length === 1 ? 'size' : 'sizes' }}</small>
+                        <small>#{{ product.id }} &middot; {{ product.variants.length }} {{ product.variants.length === 1 ? 'variant' : 'variants' }}</small>
                       </div>
                     </div>
                   </td>
@@ -461,7 +461,7 @@
                   [attr.aria-expanded]="isExpanded(product.id)"
                   (click)="toggleExpand(product.id)"
                 >
-                  <span>Scoop sizes ({{ product.variants.length }})</span>
+                  <span>Sizes &amp; flavors ({{ product.variants.length }})</span>
                   <span aria-hidden="true">{{ isExpanded(product.id) ? '▲' : '▼' }}</span>
                 </button>
 
@@ -597,7 +597,7 @@
 <ng-template #variantsPanelTpl let-product>
   <div class="variants-panel">
     <div class="variants-head">
-      <span>Package Size</span>
+      <span>Package Size / Flavor</span>
       <span>Size Image</span>
       <span>Quick Stock</span>
       <span>Alert &le; (default {{ globalThreshold() }})</span>
@@ -607,7 +607,7 @@
 
     @for (variant of product.variants; track variant.id) {
       @let saveState = variantSaveState()[variant.id] || 'idle';
-      @let sizeLabel = formatScoopSize(variant.size);
+      @let sizeLabel = formatVariantLabel(variant.size, variant.color);
       <div
         class="variant-row"
         [class.is-retired]="!variant.active"
@@ -900,6 +900,47 @@
           }
         </div>
 
+        <!-- Flavors (optional). Each size x flavor becomes its own variant with its own stock and image. -->
+        <div class="ui-field">
+          <span class="ui-label">Flavors (optional)</span>
+          <div class="scoop-chips">
+            @for (flavor of flavorsDraft(); track flavor) {
+              <span class="scoop-chip">
+                <span>{{ flavor }}</span>
+                <button
+                  type="button"
+                  class="scoop-chip-remove"
+                  [attr.aria-label]="'Remove flavor ' + flavor"
+                  (click)="removeFlavor(flavor)"
+                >
+                  &times;
+                </button>
+              </span>
+            } @empty {
+              <small class="ui-help">No flavors: the product is sold unflavored.</small>
+            }
+          </div>
+
+          <div class="scoop-input-row">
+            <input
+              class="ui-input"
+              type="text"
+              maxlength="60"
+              placeholder="Enter a flavor (e.g. Chocolate)"
+              aria-label="Add flavor"
+              [value]="newFlavorInput()"
+              (input)="newFlavorInput.set($any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); addFlavor()"
+            />
+            <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="addFlavor()">
+              Add flavor
+            </button>
+          </div>
+          <small class="ui-help">
+            Every size is created in every flavor. Removing a flavor disables its variants (order history is kept).
+          </small>
+        </div>
+
         <div class="ui-field">
           <span class="ui-label">
             Default supplement image
@@ -1084,7 +1125,7 @@
               >
                 <option value="">Any size</option>
                 @for (v of variantsForProduct(row.productId); track v.id) {
-                  <option [value]="'' + v.id">{{ formatScoopSize(v.size) }}</option>
+                  <option [value]="'' + v.id">{{ formatVariantLabel(v.size, v.color) }}</option>
                 }
               </select>
 

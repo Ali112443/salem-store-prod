@@ -5,7 +5,7 @@ import { StoreService } from '../store.service';
 import { AuthService } from '../auth.service';
 import { StoreConfigService } from '../store-config.service';
 import { canCancelAndRestoreStock, canShipOrder, orderProgressIndex } from '../order-rules.mjs';
-import { formatScoopSize } from '../supplement-catalog';
+import { formatScoopSize, formatVariantLabel } from '../supplement-catalog';
 
 export interface FormattedShipping {
   name: string;
@@ -26,6 +26,7 @@ export class Orders implements OnInit {
   readonly auth = inject(AuthService);
   readonly storeConfig = inject(StoreConfigService);
   readonly formatScoopSize = formatScoopSize;
+  readonly formatVariantLabel = formatVariantLabel;
   readonly actionError = signal('');
   readonly actionBusy = signal('');
   readonly statusFilter = signal('');

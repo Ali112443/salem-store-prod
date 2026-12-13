@@ -4,7 +4,7 @@ import { ProductService } from '../../product.service';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { StoreConfigService } from '../../store-config.service';
-import { categoryDisplayLabel, formatScoopSize } from '../../supplement-catalog';
+import { categoryDisplayLabel, flavorLabel, formatScoopSize } from '../../supplement-catalog';
 
 @Component({
   imports: [RouterLink, DecimalPipe],
@@ -18,6 +18,7 @@ export class Cart implements OnInit {
   readonly storeConfig = inject(StoreConfigService);
   readonly categoryDisplayLabel = categoryDisplayLabel;
   readonly formatScoopSize = formatScoopSize;
+  readonly flavorLabel = flavorLabel;
 
   readonly couponInput = signal(this.store.coupon());
   readonly couponMessage = signal('');
@@ -34,9 +35,12 @@ export class Cart implements OnInit {
     !item.product.active || this.store.variantStock(item.product, item.size, item.color) < 1;
 
   itemImage(item: import('../../store.service').CartItem): string {
-    const variantImg = (item.product.variants ?? [])
-      .find((v) => v.size === item.size)
-      ?.image?.trim();
+    const variants = item.product.variants ?? [];
+    // Exact size + flavor first; size-only keeps the previous behavior for unflavored items.
+    const variantImg = (
+      variants.find((v) => v.size === item.size && v.color === item.color && v.image?.trim()) ??
+      variants.find((v) => v.size === item.size)
+    )?.image?.trim();
     return variantImg || item.product.image || '/images/product-placeholder.svg';
   }
 

@@ -52,6 +52,8 @@ export interface WhatsAppBundleComponent {
 export interface WhatsAppOrderLineInput {
   readonly name: string;
   readonly size?: string | null;
+  /** Visible flavor of the line, or null/empty for unflavored products. */
+  readonly flavor?: string | null;
   readonly quantity: number;
   readonly unitPrice: number;
   readonly bundleItems?: readonly WhatsAppBundleComponent[];
@@ -187,8 +189,10 @@ function formatLineBlock(line: WhatsAppOrderLineInput, currency: string): string
   const scoop = formatArabicScoopSize(line.size);
   const lineTotal = formatWesternAmount(Number(line.unitPrice || 0) * qty);
   const sizeSegment = scoop ? ` | الحجم: ${scoop}` : '';
+  const flavor = sanitizeSingleLine(line.flavor);
+  const flavorSegment = flavor ? ` | النكهة: ${flavor}` : '';
   // Starts with Arabic "عدد" so WhatsApp's bidirectional algorithm sets RTL paragraph direction cleanly.
-  const mainLine = `• عدد ${qty} × ${name}${sizeSegment} — ${lineTotal} ${currency}`;
+  const mainLine = `• عدد ${qty} × ${name}${sizeSegment}${flavorSegment} — ${lineTotal} ${currency}`;
 
   if (!line.bundleItems?.length) {
     return mainLine;
