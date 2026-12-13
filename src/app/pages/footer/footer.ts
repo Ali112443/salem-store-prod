@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth.service';
 import { StoreConfig, StoreConfigService } from '../../store-config.service';
@@ -30,6 +30,10 @@ const ASSURANCE_METHOD_LABELS: Record<string, string> = {
  */
 export const OWNER_WHATSAPP_DIGITS = '201068727501';
 export const OWNER_WHATSAPP_LINK = `https://wa.me/${OWNER_WHATSAPP_DIGITS}`;
+export const OWNER_PHONE_DISPLAY = '01068727501';
+
+/** Ali's portfolio, shown next to the "Powered by Ali Emara" credit (13 Dec 2026). */
+export const OWNER_PORTFOLIO_LINK = 'https://portfolio-skow.vercel.app';
 
 export interface FooterSocialLink {
   readonly key: 'whatsapp' | 'tiktok' | 'instagram' | 'facebook';
@@ -122,8 +126,18 @@ export class Footer {
     () => `tel:+${storeWhatsappDigits(this.storeConfig.config()?.whatsapp_number)}`,
   );
 
-  /** The credit at the very bottom opens Ali's own number. */
+  /**
+   * Clicking "Ali Emara" at the very bottom opens a small panel:
+   * Ali's WhatsApp number first, then his portfolio.
+   */
+  readonly creditOpen = signal(false);
+  readonly ownerPhone = OWNER_PHONE_DISPLAY;
   readonly poweredByHref = OWNER_WHATSAPP_LINK;
+  readonly portfolioHref = OWNER_PORTFOLIO_LINK;
+
+  toggleCredit(): void {
+    this.creditOpen.update((open) => !open);
+  }
 
   readonly logoUrl = computed(() => {
     const custom = (this.storeConfig.config()?.logo_url ?? '').trim();

@@ -209,16 +209,38 @@
         }
       </div>
 
-      <p class="powered-by">
-        Powered by
-        <a
-          [href]="poweredByHref"
-          target="_blank"
-          rel="noopener noreferrer"
-          [attr.aria-label]="'Powered by Ali Emara. Message Ali Emara on WhatsApp.'"
-          >Ali Emara</a
-        >
-      </p>
+      <div class="powered-by">
+        <p class="powered-line">
+          Powered by
+          <button
+            type="button"
+            class="powered-name"
+            [attr.aria-expanded]="creditOpen()"
+            aria-controls="powered-details"
+            (click)="toggleCredit()"
+          >
+            Ali Emara
+          </button>
+        </p>
+        @if (creditOpen()) {
+          <div id="powered-details" class="powered-details">
+            <a
+              [href]="poweredByHref"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Message Ali Emara on WhatsApp at 01068727501"
+              >WhatsApp: {{ ownerPhone }}</a
+            >
+            <a
+              [href]="portfolioHref"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Ali Emara's portfolio (opens in a new tab)"
+              >Portfolio</a
+            >
+          </div>
+        }
+      </div>
     </div>
   </div>
 </footer>
