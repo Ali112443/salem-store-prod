@@ -127,8 +127,8 @@ export class Footer {
   );
 
   /**
-   * Clicking "Ali Emara" at the very bottom opens a small panel:
-   * Ali's WhatsApp number first, then his portfolio.
+   * Hovering (or focusing) "Ali Emara" at the very bottom shows two icons:
+   * Ali's WhatsApp, then his portfolio. A tap toggles them on touch screens.
    */
   readonly creditOpen = signal(false);
   readonly ownerPhone = OWNER_PHONE_DISPLAY;

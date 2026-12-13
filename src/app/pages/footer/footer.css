@@ -328,13 +328,11 @@
 }
 
 .powered-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   margin: 0;
   color: var(--footer-muted);
-  text-align: end;
-}
-
-.powered-line {
-  margin: 0;
 }
 
 .powered-name {
@@ -350,31 +348,52 @@
 
 .powered-name:hover {
   color: var(--gold-100);
-  text-decoration: underline;
 }
 
-.powered-details {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.3rem;
-  margin-top: 0.4rem;
+/* Hidden until the credit is hovered, focused or tapped open. */
+.powered-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-inline-start: 0.15rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-4px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s;
 }
 
-.powered-details a {
+.powered-by:hover .powered-icons,
+.powered-by:focus-within .powered-icons,
+.powered-by.is-open .powered-icons {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.powered-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(226, 177, 93, 0.35);
+  border-radius: 999px;
   color: var(--gold-300);
-  font-weight: 600;
-  text-decoration: none;
-  transition: color 0.16s ease;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease;
 }
 
-.powered-details a:hover {
+.powered-icon:hover {
   color: var(--gold-100);
-  text-decoration: underline;
+  border-color: var(--gold-300);
 }
 
 .powered-name:focus-visible,
-.powered-details a:focus-visible {
+.powered-icon:focus-visible {
   border-radius: var(--radius-xs);
   box-shadow: var(--hero-focus-ring);
   outline: none;
@@ -422,14 +441,6 @@
     flex-direction: column;
     align-items: flex-start;
   }
-
-  .powered-by {
-    text-align: start;
-  }
-
-  .powered-details {
-    align-items: flex-start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -438,7 +449,8 @@
   .footer-col a,
   .footer-link-btn,
   .powered-name,
-  .powered-details a,
+  .powered-icons,
+  .powered-icon,
   .social-icon-link {
     transition: none;
   }
