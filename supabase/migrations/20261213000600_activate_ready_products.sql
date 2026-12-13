@@ -16,7 +16,13 @@ begin;
 create temp table _activate on commit drop as
 select distinct unnest(
   array[
-    -- ids here
+    -- 49 products, READY once 20261213000800_set_product_descriptions.sql has been run.
+    -- Excluded: #166 (already active), #111-114, #127, #146-152, #154 (no description), #153 (no image, no description).
+    115, 116, 117, 118, 119, 120, 121, 122, 123, 124,
+    125, 126, 128, 129, 130, 131, 132, 133, 134, 135,
+    136, 137, 138, 139, 140, 141, 142, 143, 144, 145,
+    155, 156, 157, 158, 159, 160, 161, 162, 163, 164,
+    165, 167, 168, 169, 170, 171, 172, 173, 174
   ]::bigint[]
 ) as id;
 
