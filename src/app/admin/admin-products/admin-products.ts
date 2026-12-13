@@ -15,7 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { ProductService } from '../../product.service';
+import { ProductDeletePreview, ProductService } from '../../product.service';
 import { Product, ProductVariant } from '../../store.service';
 import { StoreConfigService } from '../../store-config.service';
 import { BundleItemDraft, BundleService, SupplementBundle } from '../../bundle.service';
@@ -105,6 +105,10 @@ export class AdminProducts implements OnInit, OnDestroy {
   readonly drawerOpen = signal(false);
   readonly bundleDrawerOpen = signal(false);
   readonly confirmDialog = signal<ConfirmActionState | null>(null);
+  /** Product whose Hide/Show button is saving. */
+  readonly togglingId = signal<number | null>(null);
+  /** Product whose delete check is loading. */
+  readonly deleteCheckingId = signal<number | null>(null);
   readonly globalThreshold = signal(5);
 
   // Variant inline quick-stock & per-size image save states
@@ -656,38 +660,87 @@ export class AdminProducts implements OnInit, OnDestroy {
   }
 
   // Confirm Modal Actions
-  requestRemove(product: Product) {
+  /**
+   * Delete is the rare, permanent action. It first asks the database what
+   * would be removed; a supplement that appears in any order cannot be
+   * deleted, and the dialog offers to hide it instead.
+   */
+  async requestRemove(product: Product) {
     this.openMenuId.set(null);
+    if (this.deleteCheckingId() !== null) return;
+    this.deleteCheckingId.set(product.id);
+    let preview: ProductDeletePreview;
+    try {
+      preview = await this.productService.getDeletePreview(product.id);
+    } catch (e) {
+      this.notify(e instanceof Error ? e.message : 'Could not check this supplement.', 'error');
+      return;
+    } finally {
+      this.deleteCheckingId.set(null);
+    }
+
+    if (!preview.can_delete) {
+      const orders = `${preview.order_count} ${preview.order_count === 1 ? 'order' : 'orders'}`;
+      this.confirmDialog.set({
+        title: 'This supplement cannot be deleted',
+        body: product.active
+          ? `"${product.name}" is in ${orders}. Deleting it would break those orders' history. Hide it instead: customers will no longer see it, and you can show it again any time.`
+          : `"${product.name}" is in ${orders}. Deleting it would break those orders' history. It is already hidden from customers.`,
+        confirmLabel: product.active ? 'Hide instead' : 'OK',
+        danger: false,
+        run: async () => {
+          if (product.active) await this.setProductActive(product, false);
+        },
+      });
+      return;
+    }
+
+    const variants = `${preview.variant_count} ${preview.variant_count === 1 ? 'size/flavor' : 'sizes/flavors'}`;
+    const bundles = preview.bundle_count
+      ? ` It will also be removed from ${preview.bundle_count} ${preview.bundle_count === 1 ? 'bundle' : 'bundles'}.`
+      : '';
     this.confirmDialog.set({
-      title: 'Delete supplement?',
-      body: `Permanently delete "${product.name}"? Supplements referenced by past orders cannot be deleted (deactivate instead).`,
-      confirmLabel: 'Delete supplement',
+      title: 'Delete supplement permanently?',
+      body: `"${product.name}" and its ${variants} will be deleted, with their images.${bundles} This cannot be undone. To only take it off the store, hide it instead.`,
+      confirmLabel: `Delete supplement and ${variants}`,
       danger: true,
       run: async () => {
-        await this.productService.remove(product.id);
+        const result = await this.productService.remove(product.id);
         await this.refreshAdminCatalog();
         if (this.editingId() === product.id) this.cancelEdit();
-        this.notify('Supplement deleted.');
+        if (result.storage_warning) {
+          this.notify(result.storage_warning, 'error');
+        } else {
+          this.notify(
+            `Supplement deleted with ${result.deleted_variants} ${result.deleted_variants === 1 ? 'size/flavor' : 'sizes/flavors'}.`,
+          );
+        }
       },
     });
   }
 
-  requestToggleActive(product: Product) {
+  /** The main per-row action: hide or show a supplement in the store. */
+  async toggleActive(product: Product) {
     this.openMenuId.set(null);
-    const nextActive = !product.active;
-    this.confirmDialog.set({
-      title: `${nextActive ? 'Activate' : 'Deactivate'} supplement?`,
-      body: nextActive
-        ? `"${product.name}" will become visible to customers in the storefront.`
-        : `"${product.name}" will be hidden from the storefront catalog.`,
-      confirmLabel: nextActive ? 'Activate' : 'Deactivate',
-      danger: !nextActive,
-      run: async () => {
-        await this.productService.setActive(product.id, nextActive);
-        await this.refreshAdminCatalog();
-        this.notify(`Supplement ${nextActive ? 'activated' : 'deactivated'}.`);
-      },
-    });
+    if (this.togglingId() !== null) return;
+    this.togglingId.set(product.id);
+    try {
+      await this.setProductActive(product, !product.active);
+    } catch (e) {
+      this.notify(e instanceof Error ? e.message : 'Could not update the supplement.', 'error');
+    } finally {
+      this.togglingId.set(null);
+    }
+  }
+
+  private async setProductActive(product: Product, active: boolean) {
+    await this.productService.setActive(product.id, active);
+    await this.refreshAdminCatalog();
+    this.notify(
+      active
+        ? `"${product.name}" is visible in the store again.`
+        : `"${product.name}" is hidden from customers.`,
+    );
   }
 
   requestToggleVariant(variant: ProductVariant) {

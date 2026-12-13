@@ -560,6 +560,18 @@
 
 <!-- Shared Row Actions Menu Template -->
 <ng-template #actionsMenuTpl let-product>
+  <div class="row-actions">
+  <button
+    type="button"
+    class="ui-btn ui-btn-sm visibility-btn"
+    [class.ui-btn-secondary]="product.active"
+    [class.ui-btn-primary]="!product.active"
+    [disabled]="togglingId() !== null"
+    [attr.aria-label]="(product.active ? 'Hide ' : 'Show ') + product.name + (product.active ? ' from the store' : ' in the store')"
+    (click)="toggleActive(product)"
+  >
+    {{ togglingId() === product.id ? 'Saving…' : product.active ? 'Hide' : 'Show' }}
+  </button>
   <div class="menu-anchor">
     <button
       type="button"
@@ -581,15 +593,19 @@
         <button type="button" role="menuitem" (click)="toggleExpand(product.id)">
           {{ isExpanded(product.id) ? 'Hide scoop sizes' : 'Manage scoop sizes' }}
         </button>
-        <button type="button" role="menuitem" (click)="requestToggleActive(product)">
-          {{ product.active ? 'Deactivate' : 'Activate' }}
-        </button>
         <hr class="ui-divider" />
-        <button type="button" role="menuitem" class="is-danger" (click)="requestRemove(product)">
-          Delete supplement
+        <button
+          type="button"
+          role="menuitem"
+          class="is-danger"
+          [disabled]="deleteCheckingId() !== null"
+          (click)="requestRemove(product)"
+        >
+          {{ deleteCheckingId() === product.id ? 'Checking…' : 'Delete permanently…' }}
         </button>
       </div>
     }
+  </div>
   </div>
 </ng-template>
 

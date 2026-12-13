@@ -114,8 +114,18 @@
 }
 
 .col-actions {
-  width: 56px;
+  width: 124px;
   text-align: end;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.visibility-btn {
+  min-width: 64px;
 }
 
 .expand-btn svg {

@@ -51,6 +51,21 @@ export interface StockAlertItem {
 const PUBLIC_PRODUCT_COLS =
   'id,name,category,price,old_price,rating,reviews,image,badge,description,colors,sizes,active,created_at';
 
+export interface ProductDeletePreview {
+  product_id: number;
+  name: string;
+  variant_count: number;
+  bundle_count: number;
+  order_count: number;
+  can_delete: boolean;
+}
+
+export interface ProductDeleteResult {
+  deleted_variants: number;
+  images_removed: number;
+  storage_warning: string | null;
+}
+
 export const toProduct = mapProductRow;
 
 @Injectable({ providedIn: 'root' })
@@ -480,13 +495,57 @@ export class ProductService {
     }
   }
 
-  async remove(id: number) {
-    const existing = await this.supabase.from('products').select('image').eq('id', id).maybeSingle();
-    const oldImage = existing.data?.image ?? null;
-    const { data, error } = await this.supabase.from('products').delete().eq('id', id).select('id');
-    if (error) throw new Error(error.message);
-    if (!data?.length) throw new Error('Delete was not authorized or the product was not found');
-    await this.deleteStorageImage(oldImage);
+  /** What deleting a product would remove, and whether orders block it. */
+  async getDeletePreview(id: number): Promise<ProductDeletePreview> {
+    const { data, error } = await this.supabase.rpc('admin_product_delete_preview', {
+      p_product_id: id,
+    });
+    if (error) {
+      throw new Error(
+        error.message.includes('PRODUCT_NOT_FOUND')
+          ? 'Supplement not found. It may already be deleted.'
+          : error.message,
+      );
+    }
+    const row = (data ?? {}) as Partial<ProductDeletePreview>;
+    return {
+      product_id: Number(row.product_id ?? id),
+      name: String(row.name ?? ''),
+      variant_count: Number(row.variant_count ?? 0),
+      bundle_count: Number(row.bundle_count ?? 0),
+      order_count: Number(row.order_count ?? 0),
+      can_delete: row.can_delete === true,
+    };
+  }
+
+  /**
+   * Deletes the product through the admin-delete-product Edge Function: it
+   * checks orders, deletes the variants and the product in one transaction,
+   * then removes their images from storage.
+   */
+  async remove(id: number): Promise<ProductDeleteResult> {
+    const { data, error } = await this.supabase.functions.invoke('admin-delete-product', {
+      body: { product_id: id },
+    });
+    if (error) {
+      let message = 'Could not delete the supplement. Nothing was changed.';
+      const response = (error as { context?: unknown }).context;
+      if (response instanceof Response) {
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (body?.error) message = body.error;
+        } catch {
+          // Keep the generic message when the body is not JSON.
+        }
+      }
+      throw new Error(message);
+    }
+    const result = (data ?? {}) as Partial<ProductDeleteResult>;
+    return {
+      deleted_variants: Number(result.deleted_variants ?? 0),
+      images_removed: Number(result.images_removed ?? 0),
+      storage_warning: result.storage_warning ?? null,
+    };
   }
 
   async setActive(id: number, active: boolean) {

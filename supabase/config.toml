@@ -28,3 +28,6 @@ additional_redirect_urls = ["http://localhost:4200/**"]
 
 [functions.notify-stock-alert]
 verify_jwt = false
+
+[functions.admin-delete-product]
+verify_jwt = true
