@@ -25,7 +25,7 @@ export const SUPPLEMENT_CATEGORIES: readonly SupplementCategoryOption[] = [
   { value: 'mass gainer', label: 'Mass Gainer' },
   { value: 'pre workout', label: 'Pre-Workout' },
   { value: 'carb', label: 'Carb' },
-  { value: 'other', label: 'Other' },
+  { value: 'other', label: 'Accessories' },
 ] as const;
 
 const CATEGORY_SET = new Set<string>(SUPPLEMENT_CATEGORIES.map((c) => c.value));
