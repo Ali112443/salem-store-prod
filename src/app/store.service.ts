@@ -9,6 +9,7 @@ import {
   orderRecordFromRpc,
   parseOutOfStockVariantId,
 } from './checkout-contract.mjs';
+import { RETURN_RESTOCK_RPC, isMissingReturnsMigration, returnErrorMessage } from './orders/order-admin-actions';
 
 export interface Product {
   id: number;
@@ -61,6 +62,10 @@ export interface Order {
   shipping: unknown;
   paymentMethod: string | null;
   paymentStatus: string | null;
+}
+export interface OrderReturnInfo {
+  reason: string;
+  createdAt: string;
 }
 export interface AdminDashboardSummary {
   total_orders: number; pending_orders: number; completed_orders: number; eligible_revenue: number;
@@ -158,6 +163,8 @@ export class StoreService {
   cart = signal<CartItem[]>(load<CartItem[]>('iron-cart', []));
   wishlist = signal<number[]>(load<number[]>('iron-wishlist', []));
   orders = signal<Order[]>([]);
+  /** Admin: returns recorded by admin_return_restock_order(), keyed by order id. */
+  readonly orderReturns = signal<Record<string, OrderReturnInfo>>({});
   readonly ordersLoading = signal(false);
   readonly ordersError = signal('');
   readonly ordersHasMore = signal(false);
@@ -283,6 +290,39 @@ export class StoreService {
     const updated = toOrder(data[0]);
     this.orders.update((items) => items.map((order) => order.id === id ? updated : order));
     return updated;
+  }
+
+  /**
+   * Admin: loads return records for the given orders. If the returns migration is not applied yet the
+   * table doesn't exist; that is tolerated silently (the button then explains it when clicked).
+   */
+  async loadOrderReturns(orderIds: readonly string[]) {
+    const ids = [...new Set(orderIds)].filter((id) => /^[1-9][0-9]{0,18}$/.test(id));
+    if (!ids.length) return;
+    const { data, error } = await this.supabase
+      .from('order_returns')
+      .select('order_id,reason,created_at')
+      .in('order_id', ids);
+    if (error) {
+      if (!isMissingReturnsMigration(error)) console.warn('Could not load order returns:', error.message);
+      return;
+    }
+    const loaded: Record<string, OrderReturnInfo> = {};
+    for (const row of (data ?? []) as Array<{ order_id: number | string; reason: string; created_at: string }>) {
+      loaded[String(row.order_id)] = { reason: row.reason, createdAt: row.created_at };
+    }
+    this.orderReturns.update((current) => ({ ...current, ...loaded }));
+  }
+
+  /** Admin: "Return / restock" for a Shipped/Delivered order (idempotent server-side). */
+  async returnRestockOrder(id: string, reason: string) {
+    const { data, error } = await this.supabase.rpc(RETURN_RESTOCK_RPC, { p_order_id: Number(id), p_reason: reason.trim() });
+    if (error) throw new Error(returnErrorMessage(error));
+    const row = (Array.isArray(data) ? data[0] : data) as { reason?: string; created_at?: string } | null;
+    this.orderReturns.update((current) => ({
+      ...current,
+      [id]: { reason: row?.reason ?? reason.trim(), createdAt: row?.created_at ?? new Date().toISOString() },
+    }));
   }
 
   private async idempotencyKey(payload: unknown): Promise<string> {

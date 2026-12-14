@@ -329,6 +329,17 @@
                   Mark payment received
                 </button>
               }
+              @if (canMarkPaymentFailed(order)) {
+                <button
+                  class="ui-btn ui-btn-secondary ui-btn-sm"
+                  type="button"
+                  [disabled]="!!actionBusy()"
+                  [attr.aria-expanded]="failPaymentFor() === order.id"
+                  (click)="openFailedPayment(order)"
+                >
+                  Mark payment failed
+                </button>
+              }
               @if (order.status === 'Processing') {
                 <button
                   class="ui-btn ui-btn-primary ui-btn-sm"
@@ -356,7 +367,84 @@
                   Mark delivered
                 </button>
               }
+              @if (canReturn(order)) {
+                <button
+                  class="ui-btn ui-btn-secondary ui-btn-sm"
+                  type="button"
+                  [disabled]="!!actionBusy()"
+                  [attr.aria-expanded]="returnFor() === order.id"
+                  (click)="openReturn(order)"
+                >
+                  Return / restock
+                </button>
+              }
             </div>
+
+            @if (holdsStockAfterFailedPayment(order)) {
+              <p class="admin-order-note" role="status">
+                Payment failed, but this order still reserves its stock. Use "Cancel order" to return it to stock.
+              </p>
+            }
+
+            @if (isReturned(order)) {
+              <p class="admin-order-note is-done" role="status">
+                Returned &amp; restocked{{ store.orderReturns()[order.id].createdAt ? ' on ' + (store.orderReturns()[order.id].createdAt | date: 'mediumDate') : '' }}:
+                {{ store.orderReturns()[order.id].reason }}
+              </p>
+            }
+
+            @if (failPaymentFor() === order.id) {
+              <div class="admin-confirm-panel" role="alertdialog" [attr.aria-labelledby]="'fail-title-' + order.id" [attr.aria-describedby]="'fail-desc-' + order.id">
+                <p class="admin-confirm-title" [id]="'fail-title-' + order.id">Payment failed. Cancel this order and return stock?</p>
+                <p class="admin-confirm-desc" [id]="'fail-desc-' + order.id">
+                  <strong>Yes</strong> cancels the order and adds its items back to stock (once).
+                  <strong>No</strong> only marks the payment as failed: the order stays open, stock stays reserved, and you can
+                  still confirm the payment later.
+                </p>
+                <div class="admin-confirm-actions">
+                  <button class="ui-btn ui-btn-danger ui-btn-sm" type="button" [disabled]="!!actionBusy()" (click)="resolveFailedPayment(order, 'cancel-restock')">
+                    Yes, cancel &amp; return stock
+                  </button>
+                  <button class="ui-btn ui-btn-secondary ui-btn-sm" type="button" [disabled]="!!actionBusy()" (click)="resolveFailedPayment(order, 'mark-failed-only')">
+                    No, only mark payment failed
+                  </button>
+                  <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" [disabled]="!!actionBusy()" (click)="closeFailedPayment()">Back</button>
+                </div>
+              </div>
+            }
+
+            @if (returnFor() === order.id) {
+              <div class="admin-confirm-panel" role="alertdialog" [attr.aria-labelledby]="'return-title-' + order.id">
+                <p class="admin-confirm-title" [id]="'return-title-' + order.id">Return / restock order {{ order.publicCode || ('#' + order.id) }}</p>
+                <p class="admin-confirm-desc">These quantities will be added back to stock. This can be done only once per order.</p>
+                <ul class="restock-preview">
+                  @for (item of restockPreview(order.lines); track item.key) {
+                    <li><strong>+{{ item.quantity }}</strong> {{ item.label }}</li>
+                  }
+                </ul>
+                <label class="return-reason">
+                  <span>Reason (required)</span>
+                  <textarea
+                    #reasonInput
+                    class="ui-input"
+                    rows="2"
+                    maxlength="500"
+                    placeholder="e.g. Customer returned unopened items"
+                    [value]="returnReason()"
+                    (input)="returnReason.set(reasonInput.value)"
+                  ></textarea>
+                </label>
+                @if (returnError()) {
+                  <p class="admin-confirm-error" role="alert">{{ returnError() }}</p>
+                }
+                <div class="admin-confirm-actions">
+                  <button class="ui-btn ui-btn-primary ui-btn-sm" type="button" [disabled]="!!actionBusy()" (click)="confirmReturn(order)">
+                    {{ actionBusy() === order.id ? 'Restocking…' : 'Confirm return & add back' }}
+                  </button>
+                  <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" [disabled]="!!actionBusy()" (click)="closeReturn()">Back</button>
+                </div>
+              </div>
+            }
           }
         </article>
       }

@@ -509,3 +509,56 @@
     flex: 1 1 100%;
   }
 }
+
+/* Admin: failed-payment choice and return / restock confirmation */
+.admin-order-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.admin-order-note.is-done {
+  color: var(--positive);
+}
+
+.admin-confirm-panel {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 10px;
+}
+
+.admin-confirm-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.admin-confirm-desc,
+.admin-confirm-error {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.admin-confirm-error {
+  color: var(--negative);
+}
+
+.admin-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.restock-preview {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+}
+
+.return-reason {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}
