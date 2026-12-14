@@ -29,6 +29,8 @@ export interface Product {
   stock: number;
   active: boolean;
   createdAt: string | null;
+  /** Manual display order: higher is shown first in the storefront. Default 0. */
+  sortPriority: number;
 }
 export interface ProductVariant {
   id: number;
@@ -136,6 +138,7 @@ function toOrder(row: OrderRow): Order {
         stock: 0,
         active: true,
         createdAt: null,
+        sortPriority: 0,
       },
       quantity: Number(line.quantity),
       size: line.size ?? '',

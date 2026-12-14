@@ -6,5 +6,6 @@ export function mapProductRow(row, variants) {
     badge: row.badge ?? undefined, description: row.description ?? '', colors: row.colors ?? [], sizes: row.sizes ?? [],
     variants, stock: variants.filter((variant) => variant.available).length,
     active: row.active === true, createdAt: row.created_at ?? null,
+    sortPriority: Number.isFinite(Number(row.sort_priority)) ? Number(row.sort_priority) : 0,
   };
 }

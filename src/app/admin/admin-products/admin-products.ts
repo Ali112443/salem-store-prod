@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { parseSortPriority } from '../../catalog-order';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -160,6 +161,7 @@ export class AdminProducts implements OnInit, OnDestroy {
     category: ['protein' as SupplementCategory, Validators.required],
     price: [0, [Validators.required, Validators.min(0.01)]],
     description: ['', [Validators.required, Validators.maxLength(2000)]],
+    sortPriority: [0, [Validators.min(-1_000_000), Validators.max(1_000_000)]],
   });
 
   readonly bundleForm = this.fb.nonNullable.group({
@@ -482,6 +484,7 @@ export class AdminProducts implements OnInit, OnDestroy {
       category: 'protein',
       price: 0,
       description: '',
+      sortPriority: 0,
     });
     this.currentPriceSignal.set(0);
     this.oldPriceDraft.set('');
@@ -505,6 +508,7 @@ export class AdminProducts implements OnInit, OnDestroy {
       category: normalizedCat,
       price: product.price,
       description: product.description,
+      sortPriority: product.sortPriority ?? 0,
     });
     this.currentPriceSignal.set(product.price);
     this.oldPriceDraft.set(product.oldPrice ? String(product.oldPrice) : '');
@@ -532,6 +536,7 @@ export class AdminProducts implements OnInit, OnDestroy {
       category: 'protein',
       price: 0,
       description: '',
+      sortPriority: 0,
     });
     this.file = null;
     this.editingId.set(null);
@@ -599,6 +604,7 @@ export class AdminProducts implements OnInit, OnDestroy {
         price: Number(value.price),
         old_price: oldCheck.parsed,
         description: value.description.trim(),
+        sort_priority: parseSortPriority(value.sortPriority),
         // Unflavored products keep the internal neutral value exactly as before.
         colors: this.flavorsDraft().length ? this.flavorsDraft() : [INTERNAL_NEUTRAL_COLOR],
         sizes,

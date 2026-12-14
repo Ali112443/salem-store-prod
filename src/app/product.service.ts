@@ -12,6 +12,7 @@ import {
   classifyStockRpcError,
   validateStockAdjustment,
 } from './admin/stock-rpc';
+import { catalogOrder, parseSortPriority } from './catalog-order';
 
 export interface ProductWriteInput {
   name: string;
@@ -24,13 +25,15 @@ export interface ProductWriteInput {
   colors?: string[];
   image?: string;
   active?: boolean;
+  /** Manual display order: higher is shown first. New products default to 0. */
+  sort_priority?: number;
 }
 
 interface ProductRow {
   id: number; name: string; category: string; price: number | string; old_price: number | string | null;
   rating: number | string; reviews: number; image: string | null; badge: string | null;
   description: string | null; colors: string[] | null; sizes: string[] | null;
-  active: boolean; created_at: string | null;
+  active: boolean; created_at: string | null; sort_priority?: number | null;
 }
 
 interface VariantAvailabilityRow {
@@ -58,7 +61,7 @@ export interface StockAlertItem {
 }
 
 const PUBLIC_PRODUCT_COLS =
-  'id,name,category,price,old_price,rating,reviews,image,badge,description,colors,sizes,active,created_at';
+  'id,name,category,price,old_price,rating,reviews,image,badge,description,colors,sizes,active,created_at,sort_priority';
 
 export interface ProductDeletePreview {
   product_id: number;
@@ -231,12 +234,8 @@ export class ProductService {
         query = query.lte('price', filters.maxPrice);
       }
 
-      if (filters.sort === 'low') {
-        query = query.order('price', { ascending: true }).order('id', { ascending: false });
-      } else if (filters.sort === 'high') {
-        query = query.order('price', { ascending: false }).order('id', { ascending: false });
-      } else {
-        query = query.order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false });
+      for (const term of catalogOrder(filters.sort)) {
+        query = query.order(term.column, { ascending: term.ascending, ...(term.nullsFirst === undefined ? {} : { nullsFirst: term.nullsFirst }) });
       }
 
       const result = await query.range(from, to);
@@ -405,6 +404,7 @@ export class ProductService {
       sizes: input.sizes,
       image: input.image ?? null,
       active: input.active ?? true,
+      sort_priority: parseSortPriority(input.sort_priority ?? 0),
     };
     const { data, error } = await this.supabase.from('products').insert(payload).select('id');
     if (error) throw new Error(error.message);
@@ -495,6 +495,7 @@ export class ProductService {
     }
     if (input.image !== undefined) patch['image'] = input.image;
     if (input.active !== undefined) patch['active'] = input.active;
+    if (input.sort_priority !== undefined) patch['sort_priority'] = parseSortPriority(input.sort_priority);
 
     const { data, error } = await this.supabase.from('products').update(patch).eq('id', id).select('id');
     if (error) throw new Error(error.message);

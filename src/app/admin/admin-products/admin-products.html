@@ -899,6 +899,16 @@
         </div>
 
         <label class="ui-field">
+          <span class="ui-label">Display priority</span>
+          <input class="ui-input" type="number" step="1" min="-1000000" max="1000000" formControlName="sortPriority" />
+          @if (form.controls.sortPriority.invalid) {
+            <small class="ui-error-text" role="alert">Enter a whole number between -1,000,000 and 1,000,000.</small>
+          } @else {
+            <small class="ui-help">Higher number = shown first. New products default to 0.</small>
+          }
+        </label>
+
+        <label class="ui-field">
           <span class="ui-label">Description</span>
           <textarea
             class="ui-textarea"
