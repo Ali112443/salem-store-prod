@@ -67,7 +67,7 @@
               (click)="showingLabel.set(false)"
               aria-label="Front of pack"
             >
-              <img [src]="displayedImage()" alt="" />
+              <img [src]="displayedImage()" alt="" loading="lazy" decoding="async" />
             </button>
             <button
               type="button"
@@ -77,7 +77,7 @@
               (click)="showingLabel.set(true)"
               aria-label="Nutrition label"
             >
-              <img [src]="labelSrc(item.name)" alt="" />
+              <img [src]="labelSrc(item.name)" alt="" loading="lazy" decoding="async" />
             </button>
           </div>
         }

@@ -56,6 +56,8 @@ interface BundleRow {
   active: boolean;
   sort_order: number;
   created_at: string | null;
+  /** Embedded via the bundle_items.bundle_id FK (same RLS as querying the table directly). */
+  spider_store_bundle_items?: BundleItemRow[] | null;
 }
 
 interface BundleItemRow {
@@ -76,6 +78,13 @@ interface LinkedProductRow {
 
 const PUBLIC_BUNDLE_COLS = 'id,name,description,image,price,active,sort_order,created_at';
 const PUBLIC_BUNDLE_ITEM_COLS = 'id,bundle_id,product_id,variant_id,quantity,sort_order';
+/**
+ * Bundles + their items in ONE request (PostgREST resource embedding over the FK
+ * spider_store_bundle_items.bundle_id -> spider_store_bundles.id). Previously the items were a
+ * second, sequential request (bundles -> items -> products/variants = 3 round trips; now 2).
+ */
+const BUNDLE_ITEMS_TABLE = 'spider_store_bundle_items';
+const BUNDLE_WITH_ITEMS_COLS = `${PUBLIC_BUNDLE_COLS},${BUNDLE_ITEMS_TABLE}(${PUBLIC_BUNDLE_ITEM_COLS})`;
 
 @Injectable({ providedIn: 'root' })
 export class BundleService {
@@ -96,10 +105,12 @@ export class BundleService {
     try {
       const { data: bundleRows, error: bundleErr } = await this.supabase
         .from('spider_store_bundles')
-        .select(PUBLIC_BUNDLE_COLS)
+        .select(BUNDLE_WITH_ITEMS_COLS)
         .eq('active', true)
         .order('sort_order', { ascending: true })
         .order('id', { ascending: false })
+        .order('sort_order', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
+        .order('id', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
         .limit(24);
 
       if (bundleErr) {
@@ -122,9 +133,11 @@ export class BundleService {
     try {
       const { data: bundleRows, error: bundleErr } = await this.supabase
         .from('spider_store_bundles')
-        .select(PUBLIC_BUNDLE_COLS)
+        .select(BUNDLE_WITH_ITEMS_COLS)
         .order('sort_order', { ascending: true })
         .order('id', { ascending: false })
+        .order('sort_order', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
+        .order('id', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
         .limit(100);
 
       if (bundleErr) throw new Error(bundleErr.message);
@@ -140,17 +153,8 @@ export class BundleService {
 
   private async hydrateBundles(rows: BundleRow[]): Promise<SupplementBundle[]> {
     if (!rows.length) return [];
-    const bundleIds = rows.map((r) => Number(r.id));
-
-    const { data: itemRows, error: itemErr } = await this.supabase
-      .from('spider_store_bundle_items')
-      .select(PUBLIC_BUNDLE_ITEM_COLS)
-      .in('bundle_id', bundleIds)
-      .order('sort_order', { ascending: true })
-      .order('id', { ascending: true });
-
-    if (itemErr) throw new Error(itemErr.message);
-    const items = (itemRows ?? []) as BundleItemRow[];
+    // Items arrive embedded and already ordered by sort_order, id within each bundle.
+    const items = rows.flatMap((row) => row.spider_store_bundle_items ?? []);
     const productIds = [...new Set(items.map((i) => Number(i.product_id)).filter((id) => id > 0))];
 
     const productsMap = new Map<number, LinkedProductRow>();

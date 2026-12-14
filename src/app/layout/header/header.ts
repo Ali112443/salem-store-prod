@@ -17,6 +17,7 @@ import { AuthService } from '../../auth.service';
 import { StoreConfigService } from '../../store-config.service';
 import {
   BRAND_LOGO_PATH,
+  BRAND_LOGO_SRCSET,
   CatalogCategoryFilter,
   DEFAULT_STORE_TAGLINE,
   normalizeCategoryParam,
@@ -48,6 +49,10 @@ export class Header {
     const custom = (this.storeConfig.config()?.logo_url ?? '').trim();
     return custom || BRAND_LOGO_PATH;
   });
+  /** srcset only applies to the built-in logo; a custom logo_url is used as-is. */
+  readonly logoSrcset = computed(() =>
+    (this.storeConfig.config()?.logo_url ?? '').trim() ? null : BRAND_LOGO_SRCSET,
+  );
   readonly categoryTabs: readonly CategoryBarTab[] = [
     { value: 'All', label: 'All' },
     ...SUPPLEMENT_CATEGORIES,

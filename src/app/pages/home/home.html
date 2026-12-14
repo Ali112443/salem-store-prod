@@ -92,6 +92,7 @@
                         width="1600"
                         height="500"
                         [attr.loading]="idx > 1 ? 'lazy' : null"
+                        [attr.fetchpriority]="idx === 0 ? 'high' : null"
                         decoding="async"
                         (error)="$any($event.target).src='/images/product-placeholder.svg'"
                       />
@@ -196,6 +197,8 @@
               <img
                 class="hero-visual-img"
                 [src]="heroArtPath"
+                [attr.srcset]="heroArtSrcset"
+                [attr.sizes]="heroArtSizes"
                 alt=""
                 width="959"
                 height="540"

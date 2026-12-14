@@ -1,0 +1,13 @@
+{
+  "name": "salem-store-e2e",
+  "private": true,
+  "description": "Read-only Playwright E2E suite for the live storefront. Never submits orders or writes to Supabase.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}

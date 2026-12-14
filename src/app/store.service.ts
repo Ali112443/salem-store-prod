@@ -95,6 +95,10 @@ interface OrderRow {
   payment_method?: string | null; payment_status?: string | null;
 }
 
+/** Exactly the columns toOrder() reads (replaces select('*')). */
+const ORDER_COLS =
+  'id,public_code,created_at,total,subtotal,discount_total,shipping_fee,coupon_code,currency_code,status,lines,shipping,payment_method,payment_status';
+
 function toOrder(row: OrderRow): Order {
   const lines: OrderLineRow[] = Array.isArray(row.lines) ? row.lines as OrderLineRow[] : [];
   return {
@@ -226,7 +230,7 @@ export class StoreService {
       const offset = append ? this.orders().length : 0;
       let query = this.supabase
         .from('orders')
-        .select('*', { count: 'exact' })
+        .select(ORDER_COLS, { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(offset, offset + this.ordersPageSize - 1);
       if (options.status) query = query.eq('status', options.status);
@@ -273,7 +277,7 @@ export class StoreService {
   }
 
   async updateOrder(id: string, change: { status?: string; payment_status?: string }) {
-    const { data, error } = await this.supabase.from('orders').update(change).eq('id', id).select('*');
+    const { data, error } = await this.supabase.from('orders').update(change).eq('id', id).select(ORDER_COLS);
     if (error) throw new Error(error.message);
     if (!data?.length) throw new Error('Order update was not authorized or order was not found');
     const updated = toOrder(data[0]);

@@ -6,6 +6,7 @@
     "start": "ng serve",
     "prebuild": "node scripts/generate-store-config.mjs",
     "build": "ng build",
+    "postbuild": "node scripts/generate-sitemap.mjs",
     "watch": "ng build --watch --configuration development",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "ng test",
@@ -22,6 +23,10 @@
     "@angular/forms": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
+    "@supabase/auth-js": "^2.119.2",
+    "@supabase/functions-js": "^2.119.2",
+    "@supabase/postgrest-js": "^2.119.2",
+    "@supabase/storage-js": "^2.119.2",
     "@supabase/supabase-js": "^2.119.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

@@ -3,6 +3,7 @@ import { Product, ProductVariant, StoreService } from './store.service';
 import { SupabaseService } from './supabase.service';
 import { mapProductRow } from './product-mapper.mjs';
 import { INTERNAL_NEUTRAL_COLOR, SUPPLEMENT_CATEGORIES } from './supplement-catalog';
+import { prepareImageForUpload, UPLOAD_CACHE_CONTROL_SECONDS } from './image-upload-optimizer';
 
 export interface ProductWriteInput {
   name: string;
@@ -453,7 +454,7 @@ export class ProductService {
     const path = this.extractStoragePath(url);
     if (!path) return;
     try {
-      await this.supabase.storage.from('product-images').remove([path]);
+      await (await this.supabase.storage()).from('product-images').remove([path]);
     } catch {
       // Best-effort cleanup so missing storage objects do not block catalog updates.
     }
@@ -524,7 +525,8 @@ export class ProductService {
    * then removes their images from storage.
    */
   async remove(id: number): Promise<ProductDeleteResult> {
-    const { data, error } = await this.supabase.functions.invoke('admin-delete-product', {
+    const functions = await this.supabase.functions();
+    const { data, error } = await functions.invoke('admin-delete-product', {
       body: { product_id: id },
     });
     if (error) {
@@ -659,15 +661,22 @@ export class ProductService {
     const allowedTypes: Record<string, string> = {
       'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif',
     };
-    const ext = allowedTypes[file.type];
-    if (!ext) throw new Error('Please choose a JPEG, PNG, WebP, or AVIF image.');
+    if (!allowedTypes[file.type]) throw new Error('Please choose a JPEG, PNG, WebP, or AVIF image.');
     if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error('Image file size must be under 5 MB.');
     if (!(await this.matchesImageMagicBytes(file, file.type))) {
       throw new Error('File content does not match the selected image format');
     }
-    const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await this.supabase.storage.from('product-images').upload(path, file, { contentType: file.type });
+    // Resize (longest side <= 1600 px) and convert to WebP in the browser; falls back to the
+    // original file if the browser cannot decode/encode it (see image-upload-optimizer.ts).
+    const prepared = await prepareImageForUpload(file);
+    const path = `${crypto.randomUUID()}.${prepared.extension}`;
+    const bucket = (await this.supabase.storage()).from('product-images');
+    const { error } = await bucket.upload(path, prepared.blob, {
+      contentType: prepared.contentType,
+      cacheControl: UPLOAD_CACHE_CONTROL_SECONDS,
+      upsert: false,
+    });
     if (error) throw new Error(error.message);
-    return this.supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+    return bucket.getPublicUrl(path).data.publicUrl;
   }
 }

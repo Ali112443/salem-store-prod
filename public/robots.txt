@@ -4,3 +4,5 @@ Disallow: /admin
 Disallow: /checkout
 Disallow: /orders
 Disallow: /profile
+
+Sitemap: https://salem-store-prod.emaraaali5.workers.dev/sitemap.xml

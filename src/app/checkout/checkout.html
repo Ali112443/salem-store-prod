@@ -319,6 +319,8 @@
                     [alt]="item.product.name"
                     width="56"
                     height="56"
+                    loading="lazy"
+                    decoding="async"
                     (error)="$any($event.target).src='/images/product-placeholder.svg'"
                   />
                   <div class="checkout-item-info">

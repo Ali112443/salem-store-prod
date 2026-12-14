@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { User } from '@supabase/supabase-js';
+import type { User } from '@supabase/auth-js';
 import { SupabaseService } from './supabase.service';
 import { Router } from '@angular/router';
 import { AuthResult, profileResult, signupResult } from './auth-flow.mjs';

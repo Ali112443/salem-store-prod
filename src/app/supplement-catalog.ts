@@ -48,8 +48,18 @@ export const INTERNAL_NEUTRAL_COLOR = 'Standard';
 /** Easy-to-change default header tagline for the supplements storefront. */
 export const DEFAULT_STORE_TAGLINE = 'Pure Performance Supplements & Clinical Sports Nutrition';
 
-export const BRAND_LOGO_PATH = '/brand/logo.png';
-export const BRAND_SPLASH_LOGO_PATH = '/brand/splash-logo.png';
+/**
+ * Built-in brand assets. WebP, sized for where they are displayed (perf-fixes step 2).
+ * The logo is shown at 34-40 CSS px (drawer / header / footer): 40px for 1x, 80px for 2x screens.
+ * The hero art is displayed at most 640 CSS px wide (460px below 920px viewport width).
+ * The original PNGs stay in public/brand/ for external references (admin help text, docs).
+ */
+export const BRAND_LOGO_PATH = '/brand/logo-40.webp';
+export const BRAND_LOGO_SRCSET = '/brand/logo-40.webp 1x, /brand/logo-80.webp 2x';
+export const BRAND_SPLASH_LOGO_PATH = '/brand/splash-logo-640.webp';
+export const BRAND_SPLASH_LOGO_SRCSET =
+  '/brand/splash-logo-480.webp 480w, /brand/splash-logo-640.webp 640w, /brand/splash-logo-959.webp 959w';
+export const BRAND_SPLASH_LOGO_SIZES = '(max-width: 920px) min(100vw, 460px), 640px';
 
 /** Single-source home hero copy (verbatim). */
 export const HERO_COPY = {

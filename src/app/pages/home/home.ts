@@ -22,6 +22,8 @@ import { labelImageFor } from '../../product-label-image';
 import { BundleService, SupplementBundle } from '../../bundle.service';
 import {
   BRAND_SPLASH_LOGO_PATH,
+  BRAND_SPLASH_LOGO_SIZES,
+  BRAND_SPLASH_LOGO_SRCSET,
   CatalogCategoryFilter,
   categoryDisplayLabel,
   computeHorizontalScrollDelta,
@@ -62,6 +64,8 @@ export class Home implements OnInit, OnDestroy {
   readonly supplementCategories = SUPPLEMENT_CATEGORIES;
   readonly heroCopy = HERO_COPY;
   readonly heroArtPath = BRAND_SPLASH_LOGO_PATH;
+  readonly heroArtSrcset = BRAND_SPLASH_LOGO_SRCSET;
+  readonly heroArtSizes = BRAND_SPLASH_LOGO_SIZES;
   readonly categoryDisplayLabel = categoryDisplayLabel;
   readonly formatScoopSize = formatScoopSize;
 

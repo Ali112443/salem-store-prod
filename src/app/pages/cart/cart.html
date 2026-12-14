@@ -14,7 +14,7 @@
         </div>
 
         <div class="cart-rows">
-          @for (item of store.cart(); track item.product.id + ':' + item.size + ':' + item.color) {
+          @for (item of store.cart(); track item.product.id + ':' + item.size + ':' + item.color; let rowIdx = $index) {
             <article class="cart-row" [class.is-unavailable]="unavailable(item)">
               <a [routerLink]="['/product', item.product.id]" class="cart-thumb" tabindex="-1" aria-hidden="true">
                 <img
@@ -22,6 +22,8 @@
                   [alt]="item.product.name"
                   width="116"
                   height="116"
+                  decoding="async"
+                  [attr.loading]="rowIdx > 2 ? 'lazy' : null"
                   (error)="$any($event.target).src='/images/product-placeholder.svg'"
                 />
               </a>

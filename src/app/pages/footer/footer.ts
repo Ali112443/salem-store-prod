@@ -4,6 +4,7 @@ import { AuthService } from '../../auth.service';
 import { StoreConfig, StoreConfigService } from '../../store-config.service';
 import {
   BRAND_LOGO_PATH,
+  BRAND_LOGO_SRCSET,
   DEFAULT_STORE_TAGLINE,
   isValidOptionalHttpsUrl,
   SUPPLEMENT_CATEGORIES,
@@ -143,6 +144,10 @@ export class Footer {
     const custom = (this.storeConfig.config()?.logo_url ?? '').trim();
     return custom || BRAND_LOGO_PATH;
   });
+  /** srcset only applies to the built-in logo; a custom logo_url is used as-is. */
+  readonly logoSrcset = computed(() =>
+    (this.storeConfig.config()?.logo_url ?? '').trim() ? null : BRAND_LOGO_SRCSET,
+  );
 
   readonly contactEmail = computed(() => (this.storeConfig.config()?.contact_email ?? '').trim());
 
