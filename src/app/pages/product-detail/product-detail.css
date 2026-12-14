@@ -252,6 +252,8 @@
   font-size: 0.9375rem;
   color: var(--text-secondary);
   line-height: 1.65;
+  /* keep the line breaks of product descriptions (Brand / Type / Flavours lines) */
+  white-space: pre-line;
 }
 
 .shipping-note {
