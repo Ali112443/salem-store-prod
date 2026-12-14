@@ -379,6 +379,38 @@
   color: var(--negative);
 }
 
+/* "Adjust (+/-)" panel: relative stock changes (received / damaged) */
+.v-adjust-toggle {
+  min-height: 28px;
+  font-size: 0.75rem;
+}
+
+.v-adjust-panel {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px dashed var(--border, currentColor);
+  border-radius: 8px;
+}
+
+.v-adjust-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.v-adjust-preview {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Scoop Chips & Presets in Product Drawer */
 .scoop-chips {
   display: flex;

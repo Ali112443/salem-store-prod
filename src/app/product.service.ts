@@ -4,6 +4,14 @@ import { SupabaseService } from './supabase.service';
 import { mapProductRow } from './product-mapper.mjs';
 import { INTERNAL_NEUTRAL_COLOR, SUPPLEMENT_CATEGORIES } from './supplement-catalog';
 import { prepareImageForUpload, UPLOAD_CACHE_CONTROL_SECONDS } from './image-upload-optimizer';
+import {
+  ADJUST_STOCK_RPC,
+  SET_STOCK_RPC,
+  StockRpcError,
+  belowZeroMessage,
+  classifyStockRpcError,
+  validateStockAdjustment,
+} from './admin/stock-rpc';
 
 export interface ProductWriteInput {
   name: string;
@@ -583,18 +591,65 @@ export class ProductService {
     );
   }
 
-  async setVariantStock(id: number, stock: number) {
+  /**
+   * Sets a variant's stock with compare-and-set (admin_set_variant_stock): the write only happens if
+   * stock still equals `expected`, the value the admin saw when the row was loaded. On a conflict the
+   * row is reloaded into the products signal and a StockRpcError('stock_changed') is thrown; it is
+   * never retried silently. There is deliberately NO fallback to a direct table write.
+   */
+  async setVariantStock(id: number, expected: number, stock: number) {
     if (!Number.isInteger(stock) || stock < 0) throw new Error('Stock must be a whole number of 0 or greater.');
-    const { data, error } = await this.supabase
-      .from('product_variants')
-      .update({ stock, updated_at: new Date().toISOString() })
-      .eq('id', id)
-      .select('id,product_id');
-    if (error) throw new Error(error.message);
-    if (!data?.length) throw new Error('Stock update was not authorized or variant was not found');
-    const affectedProductId = Number(data[0].product_id);
+    if (!Number.isInteger(expected) || expected < 0) throw new Error('Reload the product before editing stock.');
+    const { data, error } = await this.supabase.rpc(SET_STOCK_RPC, {
+      p_variant_id: id,
+      p_expected_stock: expected,
+      p_new_stock: stock,
+    });
+    if (error) {
+      const failure = classifyStockRpcError(error, SET_STOCK_RPC, { variantId: id, knownStock: expected });
+      if (failure.kind === 'stock_changed') await this.reloadVariantStock(id);
+      throw failure;
+    }
+    await this.afterVariantStockWrite(id, data);
+  }
+
+  /**
+   * Relative stock change (received +N / damaged -N) via admin_adjust_variant_stock. Can't clobber
+   * concurrent orders; the server refuses results below 0 (OUT_OF_STOCK), checked here first too.
+   */
+  async adjustVariantStock(id: number, delta: number, knownStock: number) {
+    const invalid = validateStockAdjustment(knownStock, delta);
+    if (invalid) throw new StockRpcError('below_zero', invalid, knownStock);
+    const { data, error } = await this.supabase.rpc(ADJUST_STOCK_RPC, { p_variant_id: id, p_delta: delta });
+    if (error) {
+      let failure = classifyStockRpcError(error, ADJUST_STOCK_RPC, { variantId: id, delta, knownStock });
+      if (failure.kind === 'below_zero') {
+        // Someone else changed stock first: reload and report the real figure.
+        const current = await this.reloadVariantStock(id);
+        if (current !== null) failure = new StockRpcError('below_zero', belowZeroMessage(current, delta), current);
+      }
+      throw failure;
+    }
+    await this.afterVariantStockWrite(id, data);
+  }
+
+  /** Reloads one variant's product into the products signal; returns the variant's fresh stock. */
+  async reloadVariantStock(variantId: number): Promise<number | null> {
+    const productId = this.products().find((p) => p.variants?.some((v) => v.id === variantId))?.id;
+    await this.loadAdminStock(productId !== undefined ? [productId] : undefined);
+    const fresh = this.products()
+      .flatMap((p) => p.variants ?? [])
+      .find((v) => v.id === variantId);
+    return fresh?.stock ?? null;
+  }
+
+  private async afterVariantStockWrite(variantId: number, data: unknown) {
+    const row = (Array.isArray(data) ? data[0] : data) as { product_id?: number | string } | null;
+    const affectedProductId = Number(row?.product_id);
     await Promise.all([
-      this.loadAdminStock(Number.isSafeInteger(affectedProductId) ? [affectedProductId] : undefined),
+      Number.isSafeInteger(affectedProductId) && affectedProductId > 0
+        ? this.loadAdminStock([affectedProductId])
+        : this.reloadVariantStock(variantId),
       this.loadRecentStockAlerts(),
     ]);
   }

@@ -707,6 +707,57 @@
             </button>
           </div>
 
+          <button
+            type="button"
+            class="ui-link v-adjust-toggle"
+            [disabled]="!variant.active || saveState === 'saving'"
+            [attr.aria-expanded]="adjustOpenId() === variant.id"
+            [attr.aria-controls]="'adjust-' + variant.id"
+            (click)="toggleAdjust(variant)"
+          >
+            Adjust (+/−)
+          </button>
+
+          @if (adjustOpenId() === variant.id) {
+            @let qty = adjustQtyFor(variant);
+            @let removeProblem = adjustProblem(variant, -1);
+            <div class="v-adjust-panel" [id]="'adjust-' + variant.id" role="group" [attr.aria-label]="'Adjust stock for ' + sizeLabel">
+              <label class="v-adjust-qty">
+                <span>Qty</span>
+                <input
+                  #adjustInput
+                  class="ui-input stock-num-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  [value]="'' + qty"
+                  (input)="onAdjustQtyInput(variant, adjustInput.value)"
+                />
+              </label>
+              <button
+                type="button"
+                class="ui-btn ui-btn-secondary ui-btn-sm"
+                [disabled]="saveState === 'saving' || !!adjustProblem(variant, 1)"
+                (click)="applyAdjustment(variant, 1)"
+              >
+                Received +{{ qty }}
+              </button>
+              <button
+                type="button"
+                class="ui-btn ui-btn-danger ui-btn-sm"
+                [disabled]="saveState === 'saving' || !!removeProblem"
+                (click)="applyAdjustment(variant, -1)"
+              >
+                Damaged −{{ qty }}
+              </button>
+              @if (removeProblem && qty > 0) {
+                <small class="v-save-state is-err">{{ removeProblem }}</small>
+              } @else if (qty > 0) {
+                <small class="v-adjust-preview">Now {{ variant.stock ?? 0 }} · received → {{ (variant.stock ?? 0) + qty }} · damaged → {{ (variant.stock ?? 0) - qty }}</small>
+              }
+            </div>
+          }
+
           @if (saveState === 'saving') {
             <small class="v-save-state">Saving…</small>
           } @else if (saveState === 'saved') {

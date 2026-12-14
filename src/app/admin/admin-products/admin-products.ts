@@ -16,6 +16,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ProductDeletePreview, ProductService } from '../../product.service';
+import { StockRpcError, validateStockAdjustment } from '../stock-rpc';
 import { Product, ProductVariant } from '../../store.service';
 import { StoreConfigService } from '../../store-config.service';
 import { BundleItemDraft, BundleService, SupplementBundle } from '../../bundle.service';
@@ -113,6 +114,9 @@ export class AdminProducts implements OnInit, OnDestroy {
 
   // Variant inline quick-stock & per-size image save states
   readonly stockDrafts = signal<Record<number, number>>({});
+  /** Variant whose "Adjust (+/-)" panel is open, and the quantity typed there per variant. */
+  readonly adjustOpenId = signal<number | null>(null);
+  readonly adjustQty = signal<Record<number, number>>({});
   readonly variantSaveState = signal<Record<number, VariantSaveStatus>>({});
   readonly variantErrorText = signal<Record<number, string>>({});
   readonly variantUploadingId = signal<number | null>(null);
@@ -812,19 +816,66 @@ export class AdminProducts implements OnInit, OnDestroy {
 
     this.setVariantStatus(variant.id, 'saving');
     try {
-      await this.productService.setVariantStock(variant.id, parsed);
-      this.stockDrafts.update((cur) => {
-        const copy = { ...cur };
-        delete copy[variant.id];
-        return copy;
-      });
+      // "expected" = the stock the admin saw (loaded value), so concurrent orders are never overwritten.
+      await this.productService.setVariantStock(variant.id, existing, parsed);
+      this.clearStockDraft(variant.id);
       this.setVariantStatus(variant.id, 'saved');
     } catch (error) {
+      // On STOCK_CHANGED the service already reloaded the row; drop the stale draft so the input shows
+      // the fresh value, and let the admin review and save again (no silent retry).
+      if (error instanceof StockRpcError && error.kind === 'stock_changed') this.clearStockDraft(variant.id);
       this.setVariantStatus(
         variant.id,
         'error',
         error instanceof Error ? error.message : 'Could not save stock',
       );
+    }
+  }
+
+  private clearStockDraft(variantId: number) {
+    this.stockDrafts.update((cur) => {
+      const copy = { ...cur };
+      delete copy[variantId];
+      return copy;
+    });
+  }
+
+  // "Adjust (+/-)": relative changes for received / damaged units (admin_adjust_variant_stock).
+  toggleAdjust(variant: ProductVariant) {
+    this.adjustOpenId.update((open) => (open === variant.id ? null : variant.id));
+  }
+
+  adjustQtyFor(variant: ProductVariant): number {
+    return this.adjustQty()[variant.id] ?? 1;
+  }
+
+  onAdjustQtyInput(variant: ProductVariant, raw: string) {
+    const parsed = Math.max(0, Math.floor(Number(raw) || 0));
+    this.adjustQty.update((cur) => ({ ...cur, [variant.id]: parsed }));
+  }
+
+  /** Error text for the pending adjustment, or '' when it is valid. */
+  adjustProblem(variant: ProductVariant, direction: 1 | -1): string {
+    return validateStockAdjustment(Math.max(0, Number(variant.stock ?? 0)), direction * this.adjustQtyFor(variant)) ?? '';
+  }
+
+  async applyAdjustment(variant: ProductVariant, direction: 1 | -1) {
+    const delta = direction * this.adjustQtyFor(variant);
+    const current = Math.max(0, Number(variant.stock ?? 0));
+    const problem = validateStockAdjustment(current, delta);
+    if (problem) {
+      this.setVariantStatus(variant.id, 'error', problem);
+      return;
+    }
+    this.setVariantStatus(variant.id, 'saving');
+    try {
+      await this.productService.adjustVariantStock(variant.id, delta, current);
+      this.clearStockDraft(variant.id);
+      this.adjustQty.update((cur) => ({ ...cur, [variant.id]: 1 }));
+      this.adjustOpenId.set(null);
+      this.setVariantStatus(variant.id, 'saved');
+    } catch (error) {
+      this.setVariantStatus(variant.id, 'error', error instanceof Error ? error.message : 'Could not adjust stock');
     }
   }
 
