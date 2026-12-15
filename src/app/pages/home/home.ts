@@ -333,7 +333,7 @@ export class Home implements OnInit, OnDestroy {
 
   /** Second image (nutrition label) for this product, or '' when there is none. */
   labelSrc(product: Product): string {
-    return labelImageFor(product.name);
+    return product.images?.[1] || labelImageFor(product.name);
   }
 
   /** Phones have no hover, so the label is toggled with a small button on the card. */

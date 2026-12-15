@@ -1020,7 +1020,7 @@
 
         <div class="ui-field">
           <span class="ui-label">
-            Default supplement image
+            Main image
             @if (editingId()) {
               <small class="ui-help">(leave empty to keep current image)</small>
             }
@@ -1043,6 +1043,33 @@
             (change)="onFile($event)"
           />
           <small class="ui-help">JPEG, PNG, WebP, or AVIF (up to 5 MB).</small>
+        </div>
+
+        <div class="ui-field">
+          <span class="ui-label">
+            Hover image / Nutrition facts
+            <small class="ui-help">
+              (optional{{ editingId() && previewHoverImage() ? ', leave empty to keep current image' : '' }})
+            </small>
+          </span>
+          @if (previewHoverImage()) {
+            <img
+              class="drawer-img-preview"
+              [src]="previewHoverImage()"
+              alt="Current hover image preview"
+              width="76"
+              height="76"
+              (error)="$any($event.target).src='/images/product-placeholder.svg'"
+            />
+          }
+          <input
+            #hoverFileInput
+            class="ui-input file-picker"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            (change)="onHoverFile($event)"
+          />
+          <small class="ui-help">Shown when a shopper hovers the product card, and as the second photo on the product page.</small>
         </div>
       </div>
 

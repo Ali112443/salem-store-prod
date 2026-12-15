@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { ProductVariant, StoreService } from '../../store.service';
+import { Product, ProductVariant, StoreService } from '../../store.service';
 import { ProductService } from '../../product.service';
 import { StoreConfigService } from '../../store-config.service';
 import { AuthService } from '../../auth.service';
@@ -147,13 +147,13 @@ export class ProductDetail {
   });
 
   /** Second gallery image (the nutrition label), or '' when the product has none. */
-  labelSrc(name: string | null | undefined): string {
-    return labelImageFor(name);
+  labelSrc(item: Pick<Product, 'name' | 'images'> | null | undefined): string {
+    return item?.images?.[1] || labelImageFor(item?.name);
   }
 
   readonly gallerySrc = computed(() => {
     const item = this.product();
-    const label = this.labelSrc(item?.name);
+    const label = this.labelSrc(item);
     return this.showingLabel() && label ? label : this.displayedImage();
   });
 

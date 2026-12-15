@@ -23,7 +23,10 @@ export interface ProductWriteInput {
   description: string;
   sizes: string[];
   colors?: string[];
+  /** Main image (stored in `image` and images[0]). */
   image?: string;
+  /** Hover / nutrition facts image (images[1]). Omit to keep the current one. */
+  hoverImage?: string;
   active?: boolean;
   /** Manual display order: higher is shown first. New products default to 0. */
   sort_priority?: number;
@@ -31,7 +34,7 @@ export interface ProductWriteInput {
 
 interface ProductRow {
   id: number; name: string; category: string; price: number | string; old_price: number | string | null;
-  rating: number | string; reviews: number; image: string | null; badge: string | null;
+  rating: number | string; reviews: number; image: string | null; images: string[] | null; badge: string | null;
   description: string | null; colors: string[] | null; sizes: string[] | null;
   active: boolean; created_at: string | null; sort_priority?: number | null;
 }
@@ -61,7 +64,7 @@ export interface StockAlertItem {
 }
 
 const PUBLIC_PRODUCT_COLS =
-  'id,name,category,price,old_price,rating,reviews,image,badge,description,colors,sizes,active,created_at,sort_priority';
+  'id,name,category,price,old_price,rating,reviews,image,images,badge,description,colors,sizes,active,created_at,sort_priority';
 
 /** Minimal product row for the admin bundle picker. */
 export interface BundlePickerProduct {
@@ -439,6 +442,7 @@ export class ProductService {
       colors: input.colors?.length ? input.colors : [INTERNAL_NEUTRAL_COLOR],
       sizes: input.sizes,
       image: input.image ?? null,
+      images: [input.image, input.hoverImage].filter((url): url is string => !!url),
       active: input.active ?? true,
       sort_priority: parseSortPriority(input.sort_priority ?? 0),
     };
@@ -506,9 +510,18 @@ export class ProductService {
 
   async update(id: number, input: Partial<ProductWriteInput>) {
     let oldImage: string | null = null;
-    if (input.image) {
-      const existing = await this.supabase.from('products').select('image').eq('id', id).maybeSingle();
-      oldImage = existing.data?.image ?? null;
+    let oldHover: string | null = null;
+    let nextImages: string[] | null = null;
+    if (input.image || input.hoverImage) {
+      const existing = await this.supabase.from('products').select('image,images').eq('id', id).maybeSingle();
+      if (existing.error) throw new Error(existing.error.message);
+      const current: string[] = existing.data?.images ?? [];
+      oldImage = current[0] || existing.data?.image || null;
+      oldHover = current[1] || null;
+      const main = input.image || oldImage;
+      const hover = input.hoverImage || oldHover;
+      // Index 0 = main, 1 = hover; anything after that is kept as is.
+      nextImages = [main, hover, ...current.slice(2)].filter((url): url is string => !!url);
     }
     const patch: Record<string, unknown> = {};
     if (input.name !== undefined) patch['name'] = input.name.trim();
@@ -530,6 +543,7 @@ export class ProductService {
       patch['colors'] = input.colors.length ? input.colors : [INTERNAL_NEUTRAL_COLOR];
     }
     if (input.image !== undefined) patch['image'] = input.image;
+    if (nextImages) patch['images'] = nextImages;
     if (input.active !== undefined) patch['active'] = input.active;
     if (input.sort_priority !== undefined) patch['sort_priority'] = parseSortPriority(input.sort_priority);
 
@@ -538,6 +552,9 @@ export class ProductService {
     if (!data?.length) throw new Error('Update failed: not allowed or product not found');
     if (input.image && oldImage && oldImage !== input.image) {
       await this.deleteStorageImage(oldImage);
+    }
+    if (input.hoverImage && oldHover && oldHover !== input.hoverImage) {
+      await this.deleteStorageImage(oldHover);
     }
   }
 

@@ -20,6 +20,8 @@ export interface Product {
   rating: number;
   reviews: number;
   image: string;
+  /** Ordered images: [0] = main (same as `image`), [1] = hover / nutrition facts. */
+  images?: string[];
   badge?: string;
   description: string;
   colors: string[];

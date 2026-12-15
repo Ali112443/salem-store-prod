@@ -19,6 +19,7 @@ import { map } from 'rxjs';
 import { BundlePickerProduct, ProductDeletePreview, ProductService } from '../../product.service';
 import { StockRpcError, validateStockAdjustment } from '../stock-rpc';
 import { Product, ProductVariant } from '../../store.service';
+import { labelImageFor } from '../../product-label-image';
 import { StoreConfigService } from '../../store-config.service';
 import { BundleItemDraft, BundleService, SupplementBundle } from '../../bundle.service';
 import {
@@ -128,6 +129,7 @@ export class AdminProducts implements OnInit, OnDestroy {
   readonly toastTone = signal<'info' | 'error'>('info');
   readonly editingId = signal<number | null>(null);
   readonly previewImage = signal<string | null>(null);
+  readonly previewHoverImage = signal<string | null>(null);
   readonly scoopSizesDraft = signal<string[]>(['30', '60']);
   readonly newScoopInput = signal('');
   /** Visible flavors of the product being edited. Empty = unflavored (stored as the internal 'Standard'). */
@@ -153,11 +155,13 @@ export class AdminProducts implements OnInit, OnDestroy {
   private nextBundleRowKey = 1;
 
   readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  readonly hoverFileInput = viewChild<ElementRef<HTMLInputElement>>('hoverFileInput');
   readonly bundleFileInput = viewChild<ElementRef<HTMLInputElement>>('bundleFileInput');
   readonly tableScroll = viewChild<ElementRef<HTMLElement>>('tableScroll');
   readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 
   private file: File | null = null;
+  private hoverFile: File | null = null;
   private bundleFile: File | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly variantClearTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -505,6 +509,7 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.openMenuId.set(null);
     this.editingId.set(product.id);
     this.previewImage.set(product.image || null);
+    this.previewHoverImage.set(product.images?.[1] || labelImageFor(product.name) || null);
     const normalizedCat: SupplementCategory = isSupplementCategory(product.category)
       ? (product.category.trim().toLowerCase() as SupplementCategory)
       : 'protein';
@@ -526,8 +531,11 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.flavorsDraft.set(productFlavors(product.colors));
     this.newFlavorInput.set('');
     this.file = null;
+    this.hoverFile = null;
     const input = this.fileInput();
     if (input) input.nativeElement.value = '';
+    const hoverInput = this.hoverFileInput();
+    if (hoverInput) hoverInput.nativeElement.value = '';
     this.drawerOpen.set(true);
   }
 
@@ -545,8 +553,10 @@ export class AdminProducts implements OnInit, OnDestroy {
       sortPriority: 0,
     });
     this.file = null;
+    this.hoverFile = null;
     this.editingId.set(null);
     this.previewImage.set(null);
+    this.previewHoverImage.set(null);
     this.oldPriceDraft.set('');
     this.currentPriceSignal.set(0);
     this.scoopSizesDraft.set(['30', '60']);
@@ -556,6 +566,8 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.newFlavorInput.set('');
     const input = this.fileInput();
     if (input) input.nativeElement.value = '';
+    const hoverInput = this.hoverFileInput();
+    if (hoverInput) hoverInput.nativeElement.value = '';
   }
 
   onFile(event: Event) {
@@ -563,10 +575,16 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.file = selected;
   }
 
+  /** Optional second image (hover / nutrition facts), saved as images[1]. */
+  onHoverFile(event: Event) {
+    this.hoverFile = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
   async submit() {
     if (this.saving()) return;
     const editing = this.editingId();
     const file = this.file;
+    const hoverFile = this.hoverFile;
 
     // Commit any pending typed scoop number before validating
     if (this.newScoopInput().trim()) {
@@ -594,7 +612,7 @@ export class AdminProducts implements OnInit, OnDestroy {
         this.notify(
           editing
             ? 'Please fill in all required supplement fields.'
-            : 'Fill in all required fields and choose a supplement image.',
+            : 'Fill in all required fields and choose a main image.',
           'error',
         );
       }
@@ -616,13 +634,18 @@ export class AdminProducts implements OnInit, OnDestroy {
         sizes,
       };
 
+      // Main image first, then the optional hover image; the service stores them in that order.
+      const image = file ? await this.productService.uploadImage(file) : undefined;
+      const hoverImage = hoverFile ? await this.productService.uploadImage(hoverFile) : undefined;
       if (editing) {
-        const image = file ? await this.productService.uploadImage(file) : undefined;
-        await this.productService.update(editing, image ? { ...data, image } : data);
+        await this.productService.update(editing, {
+          ...data,
+          ...(image ? { image } : {}),
+          ...(hoverImage ? { hoverImage } : {}),
+        });
         this.notify('Supplement updated.');
       } else {
-        const image = await this.productService.uploadImage(file!);
-        await this.productService.create({ ...data, image });
+        await this.productService.create({ ...data, image: image!, hoverImage });
         this.notify('Supplement added.');
       }
       await this.refreshAdminCatalog();

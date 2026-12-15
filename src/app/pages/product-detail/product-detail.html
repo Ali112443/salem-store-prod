@@ -57,7 +57,7 @@
           }
         </div>
 
-        @if (labelSrc(item.name)) {
+        @if (labelSrc(item)) {
           <div class="gallery-thumbs" role="group" aria-label="Product images">
             <button
               type="button"
@@ -77,7 +77,7 @@
               (click)="showingLabel.set(true)"
               aria-label="Nutrition label"
             >
-              <img [src]="labelSrc(item.name)" alt="" loading="lazy" decoding="async" />
+              <img [src]="labelSrc(item)" alt="" loading="lazy" decoding="async" />
             </button>
           </div>
         }
@@ -267,7 +267,7 @@
       <section class="ui-card facts-card" aria-label="Supplement facts">
         <div class="facts-head">
           <h2>Supplement Facts</h2>
-          @if (labelSrc(item.name)) {
+          @if (labelSrc(item)) {
             <span class="facts-serving">Nutrition panel: see the second image above</span>
           }
         </div>
