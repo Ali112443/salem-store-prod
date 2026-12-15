@@ -63,6 +63,17 @@ export interface StockAlertItem {
 const PUBLIC_PRODUCT_COLS =
   'id,name,category,price,old_price,rating,reviews,image,badge,description,colors,sizes,active,created_at,sort_priority';
 
+/** Minimal product row for the admin bundle picker. */
+export interface BundlePickerProduct {
+  id: number;
+  name: string;
+  price: number;
+  image: string | null;
+}
+
+/** Rows per request when loading the full bundle picker list (PostgREST caps responses at 1000 rows). */
+export const BUNDLE_PICKER_PAGE_SIZE = 1000;
+
 export interface ProductDeletePreview {
   product_id: number;
   name: string;
@@ -358,6 +369,31 @@ export class ProductService {
       return;
     }
     this.recentStockAlerts.set((data ?? []) as StockAlertItem[]);
+  }
+
+  /**
+   * Every product (active and hidden) for the admin bundle picker, sorted by name.
+   * Separate from the paginated storefront/admin catalog queries on purpose: it never
+   * touches the shared products() signal, and it pages internally with .range() so the
+   * 1000-row response cap can never truncate the list.
+   */
+  async loadAllProductsForBundlePicker(): Promise<BundlePickerProduct[]> {
+    const all: BundlePickerProduct[] = [];
+    for (let from = 0; ; from += BUNDLE_PICKER_PAGE_SIZE) {
+      const { data, error } = await this.supabase
+        .from('products')
+        .select('id,name,price,image')
+        .order('name', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + BUNDLE_PICKER_PAGE_SIZE - 1);
+      if (error) throw new Error(error.message);
+      const rows = (data ?? []) as { id: number | string; name: string | null; price: number | string; image: string | null }[];
+      for (const row of rows) {
+        all.push({ id: Number(row.id), name: row.name ?? '', price: Number(row.price), image: row.image ?? null });
+      }
+      if (rows.length < BUNDLE_PICKER_PAGE_SIZE) break;
+    }
+    return all;
   }
 
   async loadAdminCatalogPage(active: 'all' | 'active' | 'inactive' = 'all', append = false) {

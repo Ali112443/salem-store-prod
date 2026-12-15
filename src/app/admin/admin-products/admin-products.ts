@@ -16,7 +16,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { ProductDeletePreview, ProductService } from '../../product.service';
+import { BundlePickerProduct, ProductDeletePreview, ProductService } from '../../product.service';
 import { StockRpcError, validateStockAdjustment } from '../stock-rpc';
 import { Product, ProductVariant } from '../../store.service';
 import { StoreConfigService } from '../../store-config.service';
@@ -142,6 +142,12 @@ export class AdminProducts implements OnInit, OnDestroy {
   readonly bundlePreviewImage = signal<string | null>(null);
   readonly bundleImageUrlDraft = signal('');
   readonly bundleItemsDraft = signal<BundleDraftRow[]>([]);
+  /** Every product for the bundle picker (not the paginated admin catalog page). */
+  readonly bundlePickerProducts = signal<BundlePickerProduct[]>([]);
+  readonly bundlePickerLoading = signal(false);
+  /** Variants of products used in the bundle form, loaded on demand by product id. */
+  readonly bundleVariants = signal<ReadonlyMap<number, ProductVariant[]>>(new Map());
+  private bundlePickerRequest: Promise<void> | null = null;
   readonly bundleItemsTouched = signal(false);
   readonly bundleBusyId = signal<number | null>(null);
   private nextBundleRowKey = 1;
@@ -179,8 +185,8 @@ export class AdminProducts implements OnInit, OnDestroy {
   readonly bundleUrlValid = computed(() => isValidOptionalHttpsUrl(this.bundleImageUrlDraft()));
 
   readonly bundleRegularValuePreview = computed(() => {
-    const prods = new Map<number, Product>(
-      this.productService.products().map((p) => [p.id, p]),
+    const prods = new Map<number, BundlePickerProduct>(
+      this.bundlePickerProducts().map((p) => [p.id, p]),
     );
     return this.bundleItemsDraft().reduce((sum, row) => {
       const prod = prods.get(row.productId);
@@ -924,16 +930,48 @@ export class AdminProducts implements OnInit, OnDestroy {
   // Phase 3.2: Admin Bundles CRUD & Ordering
   // =========================================================================
   variantsForProduct(productId: number): ProductVariant[] {
-    const prod = this.productService.products().find((p) => p.id === productId);
-    return (prod?.variants ?? []).filter((v) => v.active);
+    return (this.bundleVariants().get(productId) ?? []).filter((v) => v.active);
   }
 
-  openCreateBundleDrawer() {
+  /** Loads the full picker list once (again after a failure). Concurrent callers share one request. */
+  private ensureBundlePicker(): Promise<void> {
+    if (this.bundlePickerProducts().length) return Promise.resolve();
+    this.bundlePickerRequest ??= (async () => {
+      this.bundlePickerLoading.set(true);
+      try {
+        this.bundlePickerProducts.set(await this.productService.loadAllProductsForBundlePicker());
+      } catch (error) {
+        this.notify(error instanceof Error ? error.message : 'Could not load products for the bundle picker.', 'error');
+      } finally {
+        this.bundlePickerLoading.set(false);
+        this.bundlePickerRequest = null;
+      }
+    })();
+    return this.bundlePickerRequest;
+  }
+
+  /** Fetches variants for products not loaded yet (same public view the catalog uses). */
+  private async ensureBundleVariants(productIds: number[]): Promise<void> {
+    const known = this.bundleVariants();
+    const missing = [...new Set(productIds)].filter((id) => id > 0 && !known.has(id));
+    if (!missing.length) return;
+    try {
+      const fetched = await this.productService.fetchPublicVariantsByProductIds(missing);
+      this.bundleVariants.update((cur) => {
+        const next = new Map(cur);
+        for (const id of missing) next.set(id, fetched.get(id) ?? []);
+        return next;
+      });
+    } catch (error) {
+      this.notify(error instanceof Error ? error.message : 'Could not load package sizes.', 'error');
+    }
+  }
+
+  async openCreateBundleDrawer() {
     this.resetBundleForm();
     const existing = this.bundleService.adminBundles();
     const nextSort =
       existing.length > 0 ? Math.max(...existing.map((b) => b.sortOrder)) + 10 : 10;
-    const defaultProd = this.productService.products()[0];
     this.bundleForm.patchValue({
       name: '',
       description: '',
@@ -941,17 +979,21 @@ export class AdminProducts implements OnInit, OnDestroy {
       sortOrder: nextSort,
       active: true,
     });
-    if (defaultProd) {
-      this.bundleItemsDraft.set([
-        {
-          rowKey: this.nextBundleRowKey++,
-          productId: defaultProd.id,
-          variantId: defaultProd.variants?.[0]?.id ?? null,
-          quantity: 1,
-        },
-      ]);
-    }
     this.bundleDrawerOpen.set(true);
+    await this.ensureBundlePicker();
+    const defaultProd = this.bundlePickerProducts()[0];
+    // Still creating, and the admin has not added a row while the list was loading.
+    if (!defaultProd || this.editingBundleId() !== null || this.bundleItemsDraft().length) return;
+    await this.ensureBundleVariants([defaultProd.id]);
+    if (this.editingBundleId() !== null || this.bundleItemsDraft().length) return;
+    this.bundleItemsDraft.set([
+      {
+        rowKey: this.nextBundleRowKey++,
+        productId: defaultProd.id,
+        variantId: this.variantsForProduct(defaultProd.id)[0]?.id ?? null,
+        quantity: 1,
+      },
+    ]);
   }
 
   startEditBundle(bundle: SupplementBundle) {
@@ -975,6 +1017,8 @@ export class AdminProducts implements OnInit, OnDestroy {
       })),
     );
     this.bundleDrawerOpen.set(true);
+    void this.ensureBundlePicker();
+    void this.ensureBundleVariants(bundle.items.map((item) => item.productId));
   }
 
   cancelBundleEdit() {
@@ -1013,23 +1057,30 @@ export class AdminProducts implements OnInit, OnDestroy {
     if (input) input.nativeElement.value = '';
   }
 
-  addBundleItemRow() {
-    const prods = this.productService.products();
+  async addBundleItemRow() {
+    await this.ensureBundlePicker();
+    const prods = this.bundlePickerProducts();
     if (!prods.length) {
       this.notify('Add at least one supplement before creating a bundle.', 'error');
       return;
     }
     const existingIds = new Set(this.bundleItemsDraft().map((r) => r.productId));
     const candidate = prods.find((p) => !existingIds.has(p.id)) ?? prods[0];
+    const rowKey = this.nextBundleRowKey++;
     this.bundleItemsDraft.update((rows) => [
       ...rows,
-      {
-        rowKey: this.nextBundleRowKey++,
-        productId: candidate.id,
-        variantId: candidate.variants?.[0]?.id ?? null,
-        quantity: 1,
-      },
+      { rowKey, productId: candidate.id, variantId: null, quantity: 1 },
     ]);
+    await this.ensureBundleVariants([candidate.id]);
+    this.setFirstVariantIfStillProduct(rowKey, candidate.id);
+  }
+
+  /** After variants load, pick the first size, unless the admin changed the row meanwhile. */
+  private setFirstVariantIfStillProduct(rowKey: number, productId: number) {
+    const firstVariant = this.variantsForProduct(productId)[0]?.id ?? null;
+    this.bundleItemsDraft.update((rows) =>
+      rows.map((r) => (r.rowKey === rowKey && r.productId === productId && r.variantId === null ? { ...r, variantId: firstVariant } : r)),
+    );
   }
 
   removeBundleItemRow(rowKey: number) {
@@ -1037,12 +1088,13 @@ export class AdminProducts implements OnInit, OnDestroy {
     this.bundleItemsDraft.update((rows) => rows.filter((r) => r.rowKey !== rowKey));
   }
 
-  onBundleRowProductChange(rowKey: number, rawProductId: string) {
+  async onBundleRowProductChange(rowKey: number, rawProductId: string) {
     const productId = Number(rawProductId);
-    const firstVariant = this.variantsForProduct(productId)[0]?.id ?? null;
     this.bundleItemsDraft.update((rows) =>
-      rows.map((r) => (r.rowKey === rowKey ? { ...r, productId, variantId: firstVariant } : r)),
+      rows.map((r) => (r.rowKey === rowKey ? { ...r, productId, variantId: null } : r)),
     );
+    await this.ensureBundleVariants([productId]);
+    this.setFirstVariantIfStillProduct(rowKey, productId);
   }
 
   onBundleRowVariantChange(rowKey: number, rawVariantId: string) {

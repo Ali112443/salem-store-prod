@@ -1187,8 +1187,11 @@
                 [value]="'' + row.productId"
                 (change)="onBundleRowProductChange(row.rowKey, $any($event.target).value)"
               >
-                @for (prod of productService.products(); track prod.id) {
-                  <option [value]="'' + prod.id">
+                @if (bundlePickerLoading() && !bundlePickerProducts().length) {
+                  <option value="" disabled>Loading supplements…</option>
+                }
+                @for (prod of bundlePickerProducts(); track prod.id) {
+                  <option [value]="'' + prod.id" [selected]="prod.id === row.productId">
                     {{ prod.name }} ({{ storeConfig.currencyCode() }} {{ prod.price | number }})
                   </option>
                 }
@@ -1202,7 +1205,7 @@
               >
                 <option value="">Any size</option>
                 @for (v of variantsForProduct(row.productId); track v.id) {
-                  <option [value]="'' + v.id">{{ formatVariantLabel(v.size, v.color) }}</option>
+                  <option [value]="'' + v.id" [selected]="v.id === row.variantId">{{ formatVariantLabel(v.size, v.color) }}</option>
                 }
               </select>
 
