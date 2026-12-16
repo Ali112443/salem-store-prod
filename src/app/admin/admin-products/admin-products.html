@@ -1183,6 +1183,10 @@
             accept="image/jpeg,image/png,image/webp,image/avif"
             (change)="onBundleFile($event)"
           />
+          <small class="ui-help bundle-img-ratio-hint">
+            Recommended: a square (1:1) or 4:3 image, at least 1200 px wide. The storefront card shows the
+            image in the top 75% and crops the edges to fill it, so keep the products centered.
+          </small>
           <input
             class="ui-input"
             [class.is-invalid]="!bundleUrlValid()"

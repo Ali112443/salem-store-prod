@@ -19,7 +19,8 @@ import { StoreService, Product } from '../../store.service';
 import { ProductService } from '../../product.service';
 import { StoreConfigService } from '../../store-config.service';
 import { labelImageFor } from '../../product-label-image';
-import { BundleService, SupplementBundle } from '../../bundle.service';
+import { BundleService } from '../../bundle.service';
+import { BundleCard } from './bundle-card/bundle-card';
 import {
   BRAND_SPLASH_LOGO_PATH,
   BRAND_SPLASH_LOGO_SIZES,
@@ -46,7 +47,7 @@ function parsePositivePage(raw: string | null | undefined): number {
 }
 
 @Component({
-  imports: [RouterLink, DecimalPipe],
+  imports: [RouterLink, DecimalPipe, BundleCard],
   selector: 'app-home',
   styleUrls: ['./home.css', './home-ui.css'],
   templateUrl: './home.html',
@@ -360,18 +361,6 @@ export class Home implements OnInit, OnDestroy {
     return Math.round(((oldPrice - price) / oldPrice) * 100);
   }
 
-  bundleImageAlt(bundle: SupplementBundle): string {
-    if (!bundle.items.length) {
-      return `${bundle.name} — supplement bundle`;
-    }
-    const itemsSummary = bundle.items
-      .map(
-        (item) =>
-          `${item.quantity}× ${item.productName}${item.variantSize ? ` (${formatScoopSize(item.variantSize)})` : ''}`,
-      )
-      .join(', ');
-    return `${bundle.name} — includes ${itemsSummary}`;
-  }
 
   @HostListener('window:resize')
   onWindowResize() {

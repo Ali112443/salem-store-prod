@@ -1,0 +1,82 @@
+@if (bundle(); as b) {
+  <!-- 75%: image area. Bundle images should be uploaded at a consistent aspect ratio (recommended 4:3 or 1:1) to fit the 75% image area well. -->
+  <div class="bundle-media">
+    @if (b.image) {
+      <img
+        [src]="b.image"
+        [alt]="imageAlt()"
+        width="1200"
+        height="900"
+        [attr.loading]="index() > 1 ? 'lazy' : null"
+        [attr.fetchpriority]="index() === 0 ? 'high' : null"
+        decoding="async"
+        (error)="$any($event.target).src = '/images/product-placeholder.svg'"
+      />
+    } @else {
+      <div class="bundle-placeholder" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16.5 9.4 7.55 4.24"></path>
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.29 7 12 12 20.71 7"></polyline>
+          <line x1="12" x2="12" y1="22" y2="12"></line>
+        </svg>
+      </div>
+    }
+  </div>
+
+  <!-- 25%: title → price → description / free gift → included supplements -->
+  <div class="bundle-body">
+    <h3 class="bundle-title" [title]="b.name">{{ b.name }}</h3>
+
+    <div class="bundle-price-row">
+      <strong>{{ currencyCode() }} {{ b.price | number }}</strong>
+      @if (b.regularValue > b.price) {
+        <del>{{ currencyCode() }} {{ b.regularValue | number }}</del>
+        <span class="ui-badge bundle-save-badge">
+          Save {{ currencyCode() }} {{ b.regularValue - b.price | number }}
+        </span>
+      }
+    </div>
+
+    @if (b.description) {
+      <p class="bundle-desc" [title]="b.description">{{ b.description }}</p>
+    }
+
+    @if (b.items.length > 0) {
+      <div class="bundle-includes">
+        <span class="bundle-includes-label">Included supplements</span>
+        <ul class="bundle-item-list">
+          @for (item of visibleItems(); track item.id) {
+            <li>
+              <a
+                [routerLink]="['/product', item.productId]"
+                class="bundle-item-link"
+                [title]="item.productName + (item.variantSize ? ' · ' + formatScoopSize(item.variantSize) : '')"
+              >
+                <span class="bundle-item-qty">{{ item.quantity }}×</span>
+                <span class="bundle-item-name">{{ item.productName }}</span>
+                @if (item.variantSize) {
+                  <span class="bundle-item-size">{{ formatScoopSize(item.variantSize) }}</span>
+                }
+              </a>
+            </li>
+          }
+          @if (hiddenItemCount() > 0) {
+            <li class="bundle-item-more" [title]="hiddenItemsLabel()">
+              +{{ hiddenItemCount() }}
+              <span class="sr-only">more: {{ hiddenItemsLabel() }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="ui-skeleton bundle-media bundle-skeleton-media"></div>
+  <div class="bundle-body">
+    <div class="ui-skeleton bundle-skeleton-line is-lg"></div>
+    <div class="ui-skeleton bundle-skeleton-line is-sm"></div>
+    <div class="ui-skeleton bundle-skeleton-line is-md"></div>
+    <div class="ui-skeleton bundle-skeleton-line is-chips"></div>
+  </div>
+}

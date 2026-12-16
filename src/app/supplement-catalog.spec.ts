@@ -219,7 +219,7 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     }
   });
 
-  it('removes hero Browse catalog CTA while keeping Shop supplements and horizontal uncropped bundle scroller', () => {
+  it('removes hero Browse catalog CTA while keeping Shop supplements and the horizontal 75/25 bundle card scroller', () => {
     const homeHtml = readFileSync(resolve(process.cwd(), 'src/app/pages/home/home.html'), 'utf8');
     const homeCss = readFileSync(resolve(process.cwd(), 'src/app/pages/home/home.css'), 'utf8');
 
@@ -230,17 +230,24 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     expect(homeHtml).toContain('Shop supplements');
     expect(homeHtml).toContain('routerLink="/products"');
 
-    // Horizontal bundle scroller accessibility + uncropped 16:5 media
+    // Horizontal bundle scroller accessibility
     expect(homeHtml).toContain('id="bundles-scroller"');
     expect(homeHtml).toContain('tabindex="0"');
     expect(homeHtml).toContain('role="region"');
     expect(homeHtml).toContain('Previous supplement bundles');
     expect(homeHtml).toContain('Next supplement bundles');
-    expect(homeHtml).toContain('Included supplements');
-    expect(homeHtml).toContain('bundle-save-badge');
     expect(homeCss).toContain('scroll-snap-type: x mandatory');
-    expect(homeCss).toContain('aspect-ratio: 16 / 5');
-    expect(homeCss).toContain('object-fit: contain');
+
+    // Every bundle renders through the shared card: fixed size, 75% cover image / 25% content
+    expect(homeHtml).toContain('<app-bundle-card [bundle]="bundle"');
+    const cardHtml = readFileSync(resolve(process.cwd(), 'src/app/pages/home/bundle-card/bundle-card.html'), 'utf8');
+    const cardCss = readFileSync(resolve(process.cwd(), 'src/app/pages/home/bundle-card/bundle-card.css'), 'utf8');
+    expect(cardHtml).toContain('Included supplements');
+    expect(cardHtml).toContain('bundle-save-badge');
+    expect(cardCss).toContain('grid-template-rows: minmax(0, 3fr) minmax(0, 1fr)');
+    expect(cardCss).toContain('height: calc(var(--bundle-w) * var(--bundle-h-ratio))');
+    expect(cardCss).toContain('object-fit: cover');
+    expect(cardCss).toContain('line-clamp: 2');
 
     // Category bar pills target #collection so clicking any category scrolls to the catalog
     const headerHtml = readFileSync(resolve(process.cwd(), 'src/app/layout/header/header.html'), 'utf8');

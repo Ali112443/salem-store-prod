@@ -383,187 +383,7 @@
   border-radius: var(--radius-pill);
 }
 
-.bundle-card {
-  --bundle-w: 420px;
-  flex: 0 0 var(--bundle-w);
-  width: var(--bundle-w);
-  max-width: var(--bundle-w);
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-color: color-mix(in srgb, var(--gold-500) 32%, var(--border));
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.bundle-card:hover {
-  border-color: var(--gold-500);
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-float);
-}
-
-/* 16:5 (3.2:1) matches staged 1600×500 & 1920×600 bundle banners with zero crop */
-.bundle-media {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 5;
-  background: #0b0b0e;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.bundle-media img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-}
-
-.bundle-placeholder {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 50% 45%, rgba(226, 177, 93, 0.16), #0b0b0e 75%);
-  color: var(--gold-300);
-}
-
-.bundle-save-badge {
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 0.2rem 0.58rem;
-}
-
-.bundle-body {
-  padding: 1.25rem 1.35rem;
-  min-height: 224px;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.bundle-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.bundle-header h3 {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.bundle-price-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.625rem;
-}
-
-.bundle-skeleton-card {
-  pointer-events: none;
-}
-
-.bundle-skeleton-media {
-  border-radius: 0;
-}
-
-.bundle-skeleton-pill {
-  height: 36px;
-  border-radius: var(--radius-xs);
-}
-
-.bundle-price-row strong {
-  font-size: 1.1875rem;
-  font-weight: 800;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.bundle-price-row del {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.bundle-desc {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.bundle-includes,
-.bundle-skeleton-items {
-  margin-top: auto;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--divider);
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.bundle-includes-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.bundle-item-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.bundle-item-link {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 36px;
-  padding: 0.3rem 0.55rem;
-  border-radius: var(--radius-xs);
-  background: var(--surface-subtle);
-  text-decoration: none;
-  font-size: 0.84375rem;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.bundle-item-link:hover {
-  background: var(--surface-hover);
-  color: var(--accent);
-}
-
-.bundle-item-qty {
-  font-weight: 700;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.bundle-item-name {
-  font-weight: 500;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bundle-item-size {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.12rem 0.45rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
+/* Bundle card styles live in ./bundle-card/bundle-card.css (shared 75% image / 25% content layout). */
 
 /* Catalog Filter Toolbar */
 .toolbar-card {
@@ -991,19 +811,11 @@
   .bundles-track {
     gap: 0.95rem;
   }
-
-  .bundle-card {
-    --bundle-w: min(85vw, 340px);
-  }
 }
 
 @media (max-width: 380px) {
   .product-grid {
     grid-template-columns: 1fr;
-  }
-
-  .bundle-card {
-    --bundle-w: 284px;
   }
 }
 
@@ -1017,7 +829,6 @@
   }
 
   .product-card,
-  .bundle-card,
   .card-media img {
     transition: none;
   }
