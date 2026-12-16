@@ -1,5 +1,5 @@
 @if (bundle(); as b) {
-  <!-- Bundle images are shown fully (never cropped) inside a fixed-height area. Recommended ratio 4:3. Other ratios will show dark side margins. -->
+  <!-- Upload bundle images at a 4:3 ratio (e.g. 1200x900). Images fill 80% of the card and are cropped slightly if the ratio differs. -->
   <div class="bundle-media">
     @if (b.image) {
       <img
@@ -25,7 +25,7 @@
   </div>
 
   <div class="bundle-body">
-    <h3 class="bundle-title" [title]="b.name">{{ b.name }}</h3>
+    <h3 class="bundle-title">{{ b.name }}</h3>
 
     <div class="bundle-price-row">
       <strong>{{ currencyCode() }} {{ b.price | number }}</strong>
@@ -38,36 +38,12 @@
     </div>
 
     @if (b.description) {
-      <p class="bundle-desc" [title]="b.description">{{ b.description }}</p>
+      <p class="bundle-desc">{{ b.description }}</p>
     }
 
-    @if (b.items.length > 0) {
-      <div class="bundle-includes">
-        <span class="bundle-includes-label">Included supplements</span>
-        <ul class="bundle-item-list">
-          @for (item of visibleItems(); track item.id) {
-            <li>
-              <a
-                [routerLink]="['/product', item.productId]"
-                class="bundle-item-link"
-                [title]="item.productName + (item.variantSize ? ' · ' + formatScoopSize(item.variantSize) : '')"
-              >
-                <span class="bundle-item-qty">{{ item.quantity }}×</span>
-                <span class="bundle-item-name">{{ item.productName }}</span>
-                @if (item.variantSize) {
-                  <span class="bundle-item-size">{{ formatScoopSize(item.variantSize) }}</span>
-                }
-              </a>
-            </li>
-          }
-          @if (hiddenItemCount() > 0) {
-            <li class="bundle-item-more" [title]="hiddenItemsLabel()">
-              +{{ hiddenItemCount() }}
-              <span class="sr-only">more: {{ hiddenItemsLabel() }}</span>
-            </li>
-          }
-        </ul>
-      </div>
+    @if (itemsSummary()) {
+      <!-- Not enough room in the 20% content area: kept for screen readers and in the card tooltip. -->
+      <p class="sr-only">Includes: {{ itemsSummary() }}</p>
     }
   </div>
 } @else {
@@ -76,6 +52,5 @@
     <div class="ui-skeleton bundle-skeleton-line is-lg"></div>
     <div class="ui-skeleton bundle-skeleton-line is-sm"></div>
     <div class="ui-skeleton bundle-skeleton-line is-md"></div>
-    <div class="ui-skeleton bundle-skeleton-line is-chips"></div>
   </div>
 }

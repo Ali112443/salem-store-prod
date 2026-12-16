@@ -1,24 +1,23 @@
 import { Component, computed, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { SupplementBundle } from '../../../bundle.service';
 import { formatScoopSize } from '../../../supplement-catalog';
-
-/** Included supplements shown as chips; any beyond this collapse into a "+N" chip. */
-const VISIBLE_ITEM_CHIPS = 2;
 
 /**
  * Shared storefront bundle card. Every bundle (current and future) renders through this
  * component, so the card layout lives here only — never per bundle.
  *
- * Bundle images are shown fully (never cropped) inside a fixed-height area. Recommended ratio 4:3.
- * Other ratios will show dark side margins.
+ * Upload bundle images at a 4:3 ratio (e.g. 1200x900). Images fill 80% of the card and are
+ * cropped slightly if the ratio differs.
+ *
+ * The 20% content area is too short for the included-supplements row at a readable size, so the
+ * list is not drawn on the card: it is in the card tooltip, the image alt text and screen-reader text.
  *
  * Pass `bundle = null` to render the loading skeleton with the same dimensions.
  */
 @Component({
   selector: 'app-bundle-card',
-  imports: [RouterLink, DecimalPipe],
+  imports: [DecimalPipe],
   templateUrl: './bundle-card.html',
   styleUrl: './bundle-card.css',
   host: {
@@ -26,6 +25,7 @@ const VISIBLE_ITEM_CHIPS = 2;
     '[class.bundle-skeleton-card]': '!bundle()',
     '[attr.role]': "bundle() ? 'article' : null",
     '[attr.aria-hidden]': "bundle() ? null : 'true'",
+    '[attr.title]': 'tooltip()',
   },
 })
 export class BundleCard {
@@ -34,28 +34,28 @@ export class BundleCard {
   readonly index = input(0);
   readonly currencyCode = input('');
 
-  readonly formatScoopSize = formatScoopSize;
-
-  readonly visibleItems = computed(() => this.bundle()?.items.slice(0, VISIBLE_ITEM_CHIPS) ?? []);
-  readonly hiddenItemCount = computed(() =>
-    Math.max(0, (this.bundle()?.items.length ?? 0) - VISIBLE_ITEM_CHIPS),
-  );
-  readonly hiddenItemsLabel = computed(() =>
-    (this.bundle()?.items.slice(VISIBLE_ITEM_CHIPS) ?? [])
-      .map((item) => `${item.quantity}× ${item.productName}`)
-      .join(', '),
-  );
-
-  readonly imageAlt = computed(() => {
-    const bundle = this.bundle();
-    if (!bundle) return '';
-    if (!bundle.items.length) return `${bundle.name} — supplement bundle`;
-    const itemsSummary = bundle.items
+  /** "1× CreaPower Creatine (80 servings), 2× …" — empty when the bundle has no items. */
+  readonly itemsSummary = computed(() =>
+    (this.bundle()?.items ?? [])
       .map(
         (item) =>
           `${item.quantity}× ${item.productName}${item.variantSize ? ` (${formatScoopSize(item.variantSize)})` : ''}`,
       )
-      .join(', ');
-    return `${bundle.name} — includes ${itemsSummary}`;
+      .join(', '),
+  );
+
+  readonly tooltip = computed(() => {
+    const bundle = this.bundle();
+    if (!bundle) return null;
+    return [bundle.name, bundle.description, this.itemsSummary() && `Includes: ${this.itemsSummary()}`]
+      .filter(Boolean)
+      .join('\n');
+  });
+
+  readonly imageAlt = computed(() => {
+    const bundle = this.bundle();
+    if (!bundle) return '';
+    const items = this.itemsSummary();
+    return items ? `${bundle.name} — includes ${items}` : `${bundle.name} — supplement bundle`;
   });
 }
