@@ -4,14 +4,17 @@ import { RouterLink } from '@angular/router';
 import { SupplementBundle } from '../../../bundle.service';
 import { formatScoopSize } from '../../../supplement-catalog';
 
+/** Included supplements shown as chips; any beyond this collapse into a "+N" chip. */
+const VISIBLE_ITEM_CHIPS = 2;
+
 /**
  * Shared storefront bundle card. Every bundle (current and future) renders through this
  * component, so the card layout lives here only — never per bundle.
  *
- * Upload bundle images at a consistent aspect ratio (recommended 4:3 or 1:1) so all cards look
- * uniform. Images are shown uncropped in their natural ratio.
+ * Bundle images are shown fully (never cropped) inside a fixed-height area. Recommended ratio 4:3.
+ * Other ratios will show dark side margins.
  *
- * Pass `bundle = null` to render the loading skeleton.
+ * Pass `bundle = null` to render the loading skeleton with the same dimensions.
  */
 @Component({
   selector: 'app-bundle-card',
@@ -32,6 +35,16 @@ export class BundleCard {
   readonly currencyCode = input('');
 
   readonly formatScoopSize = formatScoopSize;
+
+  readonly visibleItems = computed(() => this.bundle()?.items.slice(0, VISIBLE_ITEM_CHIPS) ?? []);
+  readonly hiddenItemCount = computed(() =>
+    Math.max(0, (this.bundle()?.items.length ?? 0) - VISIBLE_ITEM_CHIPS),
+  );
+  readonly hiddenItemsLabel = computed(() =>
+    (this.bundle()?.items.slice(VISIBLE_ITEM_CHIPS) ?? [])
+      .map((item) => `${item.quantity}× ${item.productName}`)
+      .join(', '),
+  );
 
   readonly imageAlt = computed(() => {
     const bundle = this.bundle();

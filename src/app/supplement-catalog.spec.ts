@@ -219,7 +219,7 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     }
   });
 
-  it('removes hero Browse catalog CTA while keeping Shop supplements and the horizontal uncropped bundle card scroller', () => {
+  it('removes hero Browse catalog CTA while keeping Shop supplements and the horizontal fixed-height uncropped bundle card scroller', () => {
     const homeHtml = readFileSync(resolve(process.cwd(), 'src/app/pages/home/home.html'), 'utf8');
     const homeCss = readFileSync(resolve(process.cwd(), 'src/app/pages/home/home.css'), 'utf8');
 
@@ -240,19 +240,19 @@ describe('Supplements catalog, validation, and storefront security contracts', (
 
     expect(homeCss).toContain('align-items: stretch');
 
-    // Every bundle renders through the shared card: natural-height card, uncropped natural-ratio image
+    // Every bundle renders through the shared card: fixed height, uncropped (contain) image area
     expect(homeHtml).toContain('<app-bundle-card [bundle]="bundle"');
     const cardHtml = readFileSync(resolve(process.cwd(), 'src/app/pages/home/bundle-card/bundle-card.html'), 'utf8');
     const cardCss = readFileSync(resolve(process.cwd(), 'src/app/pages/home/bundle-card/bundle-card.css'), 'utf8');
     expect(cardHtml).toContain('Included supplements');
     expect(cardHtml).toContain('bundle-save-badge');
-    expect(cardCss).toMatch(/\.bundle-media img \{[^}]*width: 100%;[^}]*height: auto;[^}]*\}/);
+    expect(cardCss).toMatch(/--bundle-card-h: \d+px;/);
+    expect(cardCss).toMatch(/:host \{[^}]*\sheight: var\(--bundle-card-h\);/);
+    expect(cardCss).toMatch(/\.bundle-media \{[^}]*height: var\(--bundle-media-h\);/);
+    expect(cardCss).toMatch(
+      /\.bundle-media img \{[^}]*width: 100%;[^}]*height: 100%;[^}]*object-fit: contain;[^}]*object-position: center;[^}]*\}/,
+    );
     expect(cardCss).not.toContain('object-fit: cover');
-    expect(cardCss).not.toContain('grid-template-rows');
-    expect(cardCss).not.toContain('--bundle-h-ratio');
-    expect(cardCss).not.toMatch(/:host \{[^}]*\bheight:/);
-    expect(cardCss).not.toContain('line-clamp');
-    expect(cardCss).toMatch(/\.bundle-includes \{[^}]*margin-top: auto;/);
 
     // Category bar pills target #collection so clicking any category scrolls to the catalog
     const headerHtml = readFileSync(resolve(process.cwd(), 'src/app/layout/header/header.html'), 'utf8');
