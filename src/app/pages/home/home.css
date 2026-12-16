@@ -357,6 +357,8 @@
 
 .bundles-track {
   display: flex;
+  /* Cards in a row share the tallest card's height (see bundle-card.css). */
+  align-items: stretch;
   gap: 1.25rem;
   overflow-x: auto;
   overflow-y: hidden;
@@ -383,7 +385,7 @@
   border-radius: var(--radius-pill);
 }
 
-/* Bundle card styles live in ./bundle-card/bundle-card.css (shared 75% image / 25% content layout). */
+/* Bundle card styles live in ./bundle-card/bundle-card.css (shared card, uncropped natural-ratio image). */
 
 /* Catalog Filter Toolbar */
 .toolbar-card {

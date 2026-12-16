@@ -1,27 +1,22 @@
 /*
- * Shared bundle card layout: image = 75% of the card height, content = 25%.
- * Every bundle (including ones added later from the admin) inherits this via <app-bundle-card>;
- * nothing here is per-bundle.
+ * Shared bundle card. Every bundle (including ones added later from the admin) inherits this
+ * via <app-bundle-card>; nothing here is per-bundle.
  *
- * Bundle images should be uploaded at a consistent aspect ratio (recommended 4:3 or 1:1)
- * to fit the 75% image area well. The image is cropped with object-fit: cover, never stretched.
+ * Upload bundle images at a consistent aspect ratio (recommended 4:3 or 1:1) so all cards look
+ * uniform. Images are shown uncropped in their natural ratio.
  *
- * Card size is fixed (width × height ratio), so all cards in the carousel are identical no
- * matter how long the title, description or included-supplements list is. Content that does
- * not fit is clamped/ellipsized; the card never grows.
+ * Card width is fixed; height follows the content. The carousel track stretches cards in a row
+ * to the same height, and the "Included supplements" block is pushed to the bottom of each card.
  */
 :host {
   --bundle-w: 420px;
-  /* height / width. 4:3 portrait card → the 75% image area is exactly 1:1 on desktop. */
-  --bundle-h-ratio: 1.3333;
 
   flex: 0 0 var(--bundle-w);
   width: var(--bundle-w);
   max-width: var(--bundle-w);
-  height: calc(var(--bundle-w) * var(--bundle-h-ratio));
   scroll-snap-align: start;
-  display: grid;
-  grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-color: color-mix(in srgb, var(--gold-500) 32%, var(--border));
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -37,167 +32,136 @@
   pointer-events: none;
 }
 
-/* ---------- 75%: image ---------- */
+/* ---------- image: natural ratio, never cropped ---------- */
 .bundle-media {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  flex-shrink: 0;
   background: #0b0b0e;
-  overflow: hidden;
 }
 
 .bundle-media img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
+  height: auto;
+}
+
+/* No image to size itself by: show a 4:3 box (the recommended upload ratio). */
+.bundle-placeholder,
+.bundle-skeleton-media {
+  aspect-ratio: 4 / 3;
 }
 
 .bundle-placeholder {
   width: 100%;
-  height: 100%;
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 50% 45%, rgba(226, 177, 93, 0.16), #0b0b0e 75%);
   color: var(--gold-300);
 }
 
-/* ---------- 25%: content ---------- */
-.bundle-body {
-  min-height: 0;
-  overflow: hidden;
-  padding: 0.55rem 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.bundle-skeleton-media {
+  border-radius: 0;
 }
 
-.bundle-title {
+/* ---------- content ---------- */
+.bundle-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem 1.15rem;
+}
+
+.bundle-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.bundle-header h3 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   font-weight: 700;
-  line-height: 1.2;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  flex-shrink: 0;
+  line-height: 1.35;
 }
 
 .bundle-price-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  line-height: 1.2;
-  flex-shrink: 0;
+  gap: 0.5rem 0.625rem;
 }
 
 .bundle-price-row strong {
-  font-size: 1rem;
+  font-size: 1.1875rem;
   font-weight: 800;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .bundle-price-row del {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .bundle-save-badge {
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  padding: 0.1rem 0.5rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
+  padding: 0.2rem 0.58rem;
   background: var(--gold-300);
   border-color: var(--gold-300);
   color: #08080a;
 }
 
-/* Description / free-gift text: one line, ellipsized (full text in the title tooltip). */
 .bundle-desc {
   margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.35;
+  font-size: 0.875rem;
   color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
+  line-height: 1.55;
 }
 
+/* margin-top: auto keeps this block at the bottom so stretched cards in a row stay aligned. */
 .bundle-includes {
   margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--divider);
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
+  gap: 0.4rem;
 }
 
 .bundle-includes-label {
-  font-size: 0.625rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 
-/* Single row of chips; extra items collapse into a "+N" chip so the card height never changes. */
 .bundle-item-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: nowrap;
+  flex-direction: column;
   gap: 0.3rem;
-  min-width: 0;
-}
-
-.bundle-item-list > li {
-  min-width: 0;
-  flex: 0 1 auto;
-}
-
-.bundle-item-link,
-.bundle-item-more {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  height: 22px;
-  padding: 0 0.45rem;
-  border-radius: var(--radius-xs);
-  background: var(--surface-subtle);
-  font-size: 0.72rem;
-  line-height: 1;
-  white-space: nowrap;
 }
 
 .bundle-item-link {
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--radius-xs);
+  background: var(--surface-subtle);
   text-decoration: none;
+  font-size: 0.84375rem;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .bundle-item-link:hover {
   background: var(--surface-hover);
-  color: var(--accent);
-}
-
-.bundle-item-more {
-  flex: 0 0 auto;
-  font-weight: 700;
   color: var(--accent);
 }
 
@@ -209,33 +173,29 @@
 
 .bundle-item-name {
   font-weight: 500;
+  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .bundle-item-size {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.08rem 0.35rem;
+  padding: 0.12rem 0.45rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
-/* ---------- skeleton (same box as a real card) ---------- */
-.bundle-skeleton-media {
-  border-radius: 0;
-}
-
+/* ---------- skeleton ---------- */
 .bundle-skeleton-line {
   height: 12px;
-  flex-shrink: 0;
 }
 
 .bundle-skeleton-line.is-lg {
   width: 78%;
-  height: 16px;
+  height: 18px;
 }
 
 .bundle-skeleton-line.is-sm {
@@ -246,43 +206,25 @@
   width: 60%;
 }
 
-.bundle-skeleton-line.is-chips {
-  margin-top: auto;
-  width: 70%;
-  height: 22px;
+.bundle-skeleton-pill {
+  height: 34px;
+  border-radius: var(--radius-xs);
 }
 
-/* ---------- responsive: same 75/25 split, a slightly taller card so the text still fits ---------- */
+/* ---------- responsive: same widths as before, image stays natural ratio ---------- */
 @media (max-width: 768px) {
   :host {
     --bundle-w: min(85vw, 340px);
-    --bundle-h-ratio: 1.5;
   }
 
-  .bundle-title {
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
+  .bundle-body {
+    padding: 0.9rem 1rem;
   }
 }
 
 @media (max-width: 380px) {
   :host {
     --bundle-w: 284px;
-    --bundle-h-ratio: 1.6;
-  }
-
-  .bundle-body {
-    padding: 0.45rem 0.7rem;
-  }
-
-  /* Screen-reader only on very small cards to keep the content inside its 25%. */
-  .bundle-includes-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 }
 
