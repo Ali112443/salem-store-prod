@@ -154,8 +154,14 @@
 
             <div class="ab-price-col">
               <strong>{{ storeConfig.currencyCode() }} {{ bundle.price | number }}</strong>
+              @if (bundle.oldPrice !== null) {
+                <small>Old price: {{ storeConfig.currencyCode() }} {{ bundle.oldPrice | number }}</small>
+              }
               @if (bundle.regularValue > 0) {
-                <small>Regular: {{ storeConfig.currencyCode() }} {{ bundle.regularValue | number }}</small>
+                <small>Items total: {{ storeConfig.currencyCode() }} {{ bundle.regularValue | number }}</small>
+              }
+              @if (bundle.compareAtPrice <= bundle.price) {
+                <small class="ui-help">No Save badge (old price not above bundle price)</small>
               }
             </div>
 
@@ -1145,6 +1151,20 @@
             <input class="ui-input" type="number" min="0" step="1" formControlName="sortOrder" />
           </label>
         </div>
+
+        <label class="ui-field">
+          <span class="ui-label">Old price ({{ storeConfig.currencyCode() }}) <small class="ui-help">(optional)</small></span>
+          <input class="ui-input" type="number" min="0.01" step="0.01" formControlName="oldPrice" placeholder="Leave empty to use the included products' total" />
+          <small class="ui-help">
+            Shown struck through next to the bundle price, with a Save badge only when it is higher than the bundle price.
+            @if (bundleRegularValuePreview() > 0) {
+              Empty = included products' total ({{ storeConfig.currencyCode() }} {{ bundleRegularValuePreview() | number }}).
+            }
+          </small>
+          @if (bundleForm.controls.oldPrice.touched && bundleForm.controls.oldPrice.invalid) {
+            <small class="ui-error-text">Enter an old price greater than 0, or leave it empty.</small>
+          }
+        </label>
 
         <label class="bundle-active-check">
           <input type="checkbox" formControlName="active" />

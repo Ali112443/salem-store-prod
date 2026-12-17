@@ -562,3 +562,19 @@
   gap: 0.25rem;
   font-size: 0.8125rem;
 }
+
+/* Bundle order lines: included supplements under the bundle name. */
+.bundle-line-items {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.bundle-line-variant {
+  margin-inline-start: 0.25rem;
+}

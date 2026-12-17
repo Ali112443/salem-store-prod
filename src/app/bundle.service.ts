@@ -13,6 +13,8 @@ export interface BundleItemView {
   productPrice: number;
   productImage: string;
   variantSize: string | null;
+  /** The included variant is active and in stock (binary storefront availability). */
+  available: boolean;
 }
 
 export interface SupplementBundle {
@@ -26,7 +28,14 @@ export interface SupplementBundle {
   sortOrder: number;
   createdAt: string | null;
   items: BundleItemView[];
+  /** Sum of the included products' prices. */
   regularValue: number;
+  /** Admin-entered old price (spider_store_bundles.old_price), or null. */
+  oldPrice: number | null;
+  /** Struck-through price: oldPrice when set, otherwise regularValue. Save badge only when > price. */
+  compareAtPrice: number;
+  /** Every included variant is active and in stock, and the bundle has at least one item. */
+  available: boolean;
 }
 
 export interface BundleItemDraft {
@@ -42,6 +51,8 @@ export interface BundleSaveInput {
   description: string;
   image: string | null;
   price: number;
+  /** Optional old price; null clears it. */
+  oldPrice: number | null;
   active: boolean;
   sortOrder: number;
   items: BundleItemDraft[];
@@ -53,6 +64,7 @@ interface BundleRow {
   description: string | null;
   image: string | null;
   price: number | string;
+  old_price?: number | string | null;
   active: boolean;
   sort_order: number;
   created_at: string | null;
@@ -76,7 +88,9 @@ interface LinkedProductRow {
   image: string | null;
 }
 
-const PUBLIC_BUNDLE_COLS = 'id,name,description,image,price,active,sort_order,created_at';
+const PUBLIC_BUNDLE_COLS = 'id,name,description,image,price,active,sort_order,created_at,old_price';
+/** Pre-migration column list (no old_price), used only as a fallback. */
+const LEGACY_BUNDLE_COLS = 'id,name,description,image,price,active,sort_order,created_at';
 const PUBLIC_BUNDLE_ITEM_COLS = 'id,bundle_id,product_id,variant_id,quantity,sort_order';
 /**
  * Bundles + their items in ONE request (PostgREST resource embedding over the FK
@@ -85,6 +99,10 @@ const PUBLIC_BUNDLE_ITEM_COLS = 'id,bundle_id,product_id,variant_id,quantity,sor
  */
 const BUNDLE_ITEMS_TABLE = 'spider_store_bundle_items';
 const BUNDLE_WITH_ITEMS_COLS = `${PUBLIC_BUNDLE_COLS},${BUNDLE_ITEMS_TABLE}(${PUBLIC_BUNDLE_ITEM_COLS})`;
+/** Used only if the old_price column does not exist yet (migration not applied). */
+const LEGACY_BUNDLE_WITH_ITEMS_COLS = `${LEGACY_BUNDLE_COLS},${BUNDLE_ITEMS_TABLE}(${PUBLIC_BUNDLE_ITEM_COLS})`;
+
+type BundleQueryOptions = { activeOnly: boolean; limit: number; id?: number };
 
 @Injectable({ providedIn: 'root' })
 export class BundleService {
@@ -103,15 +121,7 @@ export class BundleService {
   async loadActiveBundles() {
     this.loading.set(true);
     try {
-      const { data: bundleRows, error: bundleErr } = await this.supabase
-        .from('spider_store_bundles')
-        .select(BUNDLE_WITH_ITEMS_COLS)
-        .eq('active', true)
-        .order('sort_order', { ascending: true })
-        .order('id', { ascending: false })
-        .order('sort_order', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
-        .order('id', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
-        .limit(24);
+      const { data: bundleRows, error: bundleErr } = await this.queryBundles({ activeOnly: true, limit: 24 });
 
       if (bundleErr) {
         this.activeBundles.set([]);
@@ -131,14 +141,7 @@ export class BundleService {
     this.loading.set(true);
     this.error.set('');
     try {
-      const { data: bundleRows, error: bundleErr } = await this.supabase
-        .from('spider_store_bundles')
-        .select(BUNDLE_WITH_ITEMS_COLS)
-        .order('sort_order', { ascending: true })
-        .order('id', { ascending: false })
-        .order('sort_order', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
-        .order('id', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
-        .limit(100);
+      const { data: bundleRows, error: bundleErr } = await this.queryBundles({ activeOnly: false, limit: 100 });
 
       if (bundleErr) throw new Error(bundleErr.message);
       const hydrated = await this.hydrateBundles((bundleRows ?? []) as BundleRow[]);
@@ -151,6 +154,38 @@ export class BundleService {
     }
   }
 
+  /** One active bundle for the details page and cart refresh; null when missing or inactive. */
+  async loadBundle(id: number): Promise<SupplementBundle | null> {
+    if (!Number.isSafeInteger(id) || id < 1) return null;
+    const { data, error } = await this.queryBundles({ activeOnly: true, limit: 1, id });
+    if (error) throw new Error(error.message);
+    const [bundle] = await this.hydrateBundles((data ?? []) as BundleRow[]);
+    return bundle ?? null;
+  }
+
+  /**
+   * Bundles + embedded items. Falls back to the pre-migration column list if old_price is missing,
+   * so the storefront keeps working if this code ships before the database migration.
+   */
+  private async queryBundles(
+    options: BundleQueryOptions,
+  ): Promise<{ data: BundleRow[] | null; error: { message: string } | null }> {
+    const run = (cols: string) => {
+      let query = this.supabase.from('spider_store_bundles').select(cols);
+      if (options.activeOnly) query = query.eq('active', true);
+      if (options.id !== undefined) query = query.eq('id', options.id);
+      return query
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: false })
+        .order('sort_order', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
+        .order('id', { ascending: true, referencedTable: BUNDLE_ITEMS_TABLE })
+        .limit(options.limit);
+    };
+    let result = await run(BUNDLE_WITH_ITEMS_COLS);
+    if (result.error && /old_price/i.test(result.error.message)) result = await run(LEGACY_BUNDLE_WITH_ITEMS_COLS);
+    return { data: (result.data ?? null) as unknown as BundleRow[] | null, error: result.error };
+  }
+
   private async hydrateBundles(rows: BundleRow[]): Promise<SupplementBundle[]> {
     if (!rows.length) return [];
     // Items arrive embedded and already ordered by sort_order, id within each bundle.
@@ -158,7 +193,7 @@ export class BundleService {
     const productIds = [...new Set(items.map((i) => Number(i.product_id)).filter((id) => id > 0))];
 
     const productsMap = new Map<number, LinkedProductRow>();
-    const variantSizesMap = new Map<number, { size: string; image: string | null }>();
+    const variantSizesMap = new Map<number, { size: string; image: string | null; available: boolean }>();
 
     if (productIds.length) {
       const [{ data: prodRows }, publicVariants] = await Promise.all([
@@ -171,7 +206,7 @@ export class BundleService {
       }
       for (const variants of publicVariants.values()) {
         for (const v of variants) {
-          variantSizesMap.set(v.id, { size: v.size, image: v.image ?? null });
+          variantSizesMap.set(v.id, { size: v.size, image: v.image ?? null, available: v.active && v.available });
         }
       }
     }
@@ -195,6 +230,9 @@ export class BundleService {
         productPrice: Number(prod?.price ?? 0),
         productImage: vMeta?.image || prod?.image || '/images/product-placeholder.svg',
         variantSize: vMeta?.size ?? null,
+        // Hidden/inactive products are not returned to the storefront, so a missing product or
+        // variant counts as unavailable; the server re-checks everything in create_order.
+        available: !!prod && vid !== null && vMeta?.available === true,
       });
       itemsByBundle.set(bid, list);
     }
@@ -207,6 +245,10 @@ export class BundleService {
         0,
       );
       const fallbackImage = bundleItems[0]?.productImage || '/images/product-placeholder.svg';
+      const oldPrice =
+        row.old_price === null || row.old_price === undefined || !(Number(row.old_price) > 0)
+          ? null
+          : Number(row.old_price);
       return {
         id: bid,
         name: row.name ?? '',
@@ -219,6 +261,9 @@ export class BundleService {
         createdAt: row.created_at ?? null,
         items: bundleItems,
         regularValue,
+        oldPrice,
+        compareAtPrice: oldPrice ?? regularValue,
+        available: bundleItems.length > 0 && bundleItems.every((item) => item.available),
       };
     });
   }
@@ -237,6 +282,10 @@ export class BundleService {
       description: input.description.trim(),
       image: input.image,
       price: Number(input.price.toFixed(2)),
+      old_price:
+        input.oldPrice !== null && Number.isFinite(input.oldPrice) && input.oldPrice > 0
+          ? Number(input.oldPrice.toFixed(2))
+          : null,
       active: input.active,
       sort_order: Math.round(input.sortOrder || 0),
     };

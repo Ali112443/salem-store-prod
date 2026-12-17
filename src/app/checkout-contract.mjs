@@ -1,10 +1,14 @@
-export function buildCreateOrderArgs(cart, shipping, paymentMethod, couponCode, idempotencyKey) {
+export function buildCreateOrderArgs(cart, shipping, paymentMethod, couponCode, idempotencyKey, bundleLines = []) {
   const items = cart.map(({ product, quantity, size, color }) => ({
     product_id: product.id,
     quantity,
     size,
     color,
   }));
+  // Bundle lines carry only {bundle_id, quantity}: create_order prices them server-side.
+  for (const line of Array.isArray(bundleLines) ? bundleLines : []) {
+    items.push({ bundle_id: line.bundle_id, quantity: line.quantity });
+  }
   const coupon = couponCode.trim().toUpperCase();
   return {
     p_items: items,
@@ -79,6 +83,7 @@ export function isAvailabilityError(error) {
   if (parseOutOfStockVariantId(error) !== null) return true;
   const message = String(error?.message ?? '').toLowerCase();
   return (
+    message.includes('bundle_unavailable') ||
     message.includes('variant unavailable') ||
     message.includes('product variant unavailable') ||
     message.includes('product unavailable') ||

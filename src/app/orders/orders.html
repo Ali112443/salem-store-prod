@@ -246,7 +246,8 @@
 
           <details class="order-details">
             <summary>
-              <span>Order details ({{ order.lines.length }} {{ order.lines.length === 1 ? 'product' : 'products' }})</span>
+              @let lineCount = order.lines.length + order.bundles.length;
+              <span>Order details ({{ lineCount }} {{ lineCount === 1 ? 'item' : 'items' }})</span>
               <span class="chevron" aria-hidden="true">&#9662;</span>
             </summary>
 
@@ -268,6 +269,35 @@
                     </div>
                     <strong class="line-price">
                       {{ order.currencyCode || storeConfig.currencyCode() }} {{ line.product.price * line.quantity | number }}
+                    </strong>
+                  </div>
+                }
+                @for (bundle of order.bundles; track bundle.bundleId) {
+                  <div class="order-line order-bundle-line">
+                    <img
+                      [src]="bundle.image || '/images/product-placeholder.svg'"
+                      [alt]="bundle.name"
+                      width="48"
+                      height="58"
+                      loading="lazy"
+                      (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                    />
+                    <div class="line-info">
+                      <a [routerLink]="['/bundles', bundle.bundleId]" class="line-name">{{ bundle.name }}</a>
+                      <small>Bundle · Qty {{ bundle.quantity }}</small>
+                      <ul class="bundle-line-items" aria-label="Included supplements">
+                        @for (item of bundle.items; track item.productId + ':' + item.variantId) {
+                          <li>
+                            {{ item.quantity * bundle.quantity }}× {{ item.productName }}
+                            @if (formatVariantLabel(item.size, item.color); as variant) {
+                              <span class="bundle-line-variant">({{ variant }})</span>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                    <strong class="line-price">
+                      {{ order.currencyCode || storeConfig.currencyCode() }} {{ bundle.lineTotal | number }}
                     </strong>
                   </div>
                 }
@@ -418,7 +448,7 @@
                 <p class="admin-confirm-title" [id]="'return-title-' + order.id">Return / restock order {{ order.publicCode || ('#' + order.id) }}</p>
                 <p class="admin-confirm-desc">These quantities will be added back to stock. This can be done only once per order.</p>
                 <ul class="restock-preview">
-                  @for (item of restockPreview(order.lines); track item.key) {
+                  @for (item of restockPreview(order.lines, order.bundles); track item.key) {
                     <li><strong>+{{ item.quantity }}</strong> {{ item.label }}</li>
                   }
                 </ul>

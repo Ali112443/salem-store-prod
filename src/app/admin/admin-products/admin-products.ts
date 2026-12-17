@@ -178,6 +178,8 @@ export class AdminProducts implements OnInit, OnDestroy {
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(140)]],
     description: ['', [Validators.maxLength(2000)]],
     price: [0, [Validators.required, Validators.min(0.01)]],
+    /** Optional "compare at" price; empty = use the included products' total. */
+    oldPrice: [null as number | null, [Validators.min(0.01)]],
     sortOrder: [0, [Validators.required, Validators.min(0)]],
     active: [true],
   });
@@ -1028,6 +1030,7 @@ export class AdminProducts implements OnInit, OnDestroy {
       name: bundle.name,
       description: bundle.description,
       price: bundle.price,
+      oldPrice: bundle.oldPrice,
       sortOrder: bundle.sortOrder,
       active: bundle.active,
     });
@@ -1054,6 +1057,7 @@ export class AdminProducts implements OnInit, OnDestroy {
       name: '',
       description: '',
       price: 0,
+      oldPrice: null,
       sortOrder: 0,
       active: true,
     });
@@ -1176,6 +1180,10 @@ export class AdminProducts implements OnInit, OnDestroy {
         name: val.name.trim(),
         description: val.description.trim(),
         price: Number(val.price),
+        oldPrice:
+          val.oldPrice === null || String(val.oldPrice).trim() === '' || !(Number(val.oldPrice) > 0)
+            ? null
+            : Number(val.oldPrice),
         image,
         active: val.active,
         sortOrder: Math.max(0, Math.floor(Number(val.sortOrder) || 0)),

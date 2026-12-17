@@ -21,6 +21,11 @@ export const routes: Routes = [
       import('./pages/product-detail/product-detail').then((module) => module.ProductDetail),
   },
   {
+    path: 'bundles/:id',
+    loadComponent: () =>
+      import('./pages/bundle-detail/bundle-detail').then((module) => module.BundleDetail),
+  },
+  {
     path: 'wishlist',
     loadComponent: () => import('./pages/my-wishlist/my-wishlist').then((module) => module.default),
   },

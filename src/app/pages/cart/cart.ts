@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { StoreConfigService } from '../../store-config.service';
 import { categoryDisplayLabel, flavorLabel, formatScoopSize } from '../../supplement-catalog';
+import { BundleService } from '../../bundle.service';
+import { MAX_BUNDLE_QUANTITY, bundleCartSnapshot, setBundleQuantity } from '../../bundle-cart';
 
 @Component({
   imports: [RouterLink, DecimalPipe],
@@ -16,6 +18,8 @@ export class Cart implements OnInit {
   readonly store = inject(StoreService);
   readonly productService = inject(ProductService);
   readonly storeConfig = inject(StoreConfigService);
+  private readonly bundleService = inject(BundleService);
+  readonly maxBundleQuantity = MAX_BUNDLE_QUANTITY;
   readonly categoryDisplayLabel = categoryDisplayLabel;
   readonly formatScoopSize = formatScoopSize;
   readonly flavorLabel = flavorLabel;
@@ -27,8 +31,10 @@ export class Cart implements OnInit {
 
   readonly loading = this.productService.loading;
   readonly error = this.productService.error;
-  readonly hasUnavailableItems = computed(() =>
-    this.store.cart().some((item) => this.unavailable(item)),
+  readonly hasUnavailableItems = computed(
+    () =>
+      this.store.cart().some((item) => this.unavailable(item)) ||
+      this.store.bundleCart().some((line) => !line.available),
   );
 
   readonly unavailable = (item: import('../../store.service').CartItem) =>
@@ -46,7 +52,11 @@ export class Cart implements OnInit {
 
   async ngOnInit() {
     try {
-      await Promise.all([this.productService.refreshCartProducts(), this.storeConfig.load()]);
+      await Promise.all([
+        this.productService.refreshCartProducts(),
+        this.refreshCartBundles(),
+        this.storeConfig.load(),
+      ]);
       const clamped = this.store.cart().map((item) => {
         const stock = this.store.variantStock(item.product, item.size, item.color);
         return stock > 0 && item.quantity > stock ? { ...item, quantity: stock } : item;
@@ -57,6 +67,23 @@ export class Cart implements OnInit {
         error instanceof Error ? error.message : 'Unable to refresh cart availability. Please try again.',
       );
     }
+  }
+
+  /** Re-reads every bundle in the cart: latest price/name/items, and availability. */
+  private async refreshCartBundles() {
+    const current = this.store.bundleCart();
+    if (!current.length) return;
+    const latest = await Promise.all(current.map((line) => this.bundleService.loadBundle(line.bundleId)));
+    this.store.saveBundleCart(
+      current.map((line, index) => {
+        const bundle = latest[index];
+        return bundle ? bundleCartSnapshot(bundle, line.quantity) : { ...line, available: false };
+      }),
+    );
+  }
+
+  bundleQuantity(bundleId: number, quantity: number) {
+    this.store.saveBundleCart(setBundleQuantity(this.store.bundleCart(), bundleId, quantity));
   }
 
   togglePromo() {

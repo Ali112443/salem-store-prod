@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { SupplementBundle } from '../../../bundle.service';
 import { formatScoopSize } from '../../../supplement-catalog';
 
@@ -17,7 +18,7 @@ import { formatScoopSize } from '../../../supplement-catalog';
  */
 @Component({
   selector: 'app-bundle-card',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, RouterLink],
   templateUrl: './bundle-card.html',
   styleUrl: './bundle-card.css',
   host: {
@@ -50,6 +51,11 @@ export class BundleCard {
     return [bundle.name, bundle.description, this.itemsSummary() && `Includes: ${this.itemsSummary()}`]
       .filter(Boolean)
       .join('\n');
+  });
+
+  readonly linkLabel = computed(() => {
+    const bundle = this.bundle();
+    return bundle ? `${bundle.name}, ${this.currencyCode()} ${bundle.price} — view bundle` : null;
   });
 
   readonly imageAlt = computed(() => {

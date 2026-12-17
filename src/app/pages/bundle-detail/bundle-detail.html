@@ -1,0 +1,203 @@
+<div class="container product-page" [class.has-mobile-cta]="!!bundle()">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span aria-hidden="true">/</span>
+    <a routerLink="/" fragment="bundles-section-heading">Bundles</a>
+    @if (bundle(); as b) {
+      <span aria-hidden="true">/</span>
+      <span class="crumb-current">{{ b.name }}</span>
+    }
+  </nav>
+
+  @if (error()) {
+    <div class="ui-state-box is-error detail-error" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading() && !bundle()) {
+    <section class="product-layout" aria-busy="true" aria-label="Loading bundle details">
+      <div class="ui-skeleton skeleton-gallery"></div>
+      <div class="skeleton-info">
+        <div class="ui-skeleton skeleton-line sm"></div>
+        <div class="ui-skeleton skeleton-line xl"></div>
+        <div class="ui-skeleton skeleton-line md"></div>
+        <div class="ui-skeleton skeleton-block"></div>
+        <div class="ui-skeleton skeleton-btn"></div>
+      </div>
+    </section>
+  } @else if (bundle(); as b) {
+    <section class="product-layout">
+      <div class="ui-card gallery-card">
+        <div class="gallery-frame" [class.is-loaded]="imageLoaded()">
+          @if (!imageLoaded()) {
+            <div class="ui-skeleton gallery-shimmer" aria-hidden="true"></div>
+          }
+          <img
+            [src]="b.image || fallbackImage"
+            (click)="zoomOpen.set(true)"
+            [alt]="b.name + ' — supplement bundle'"
+            width="1200"
+            height="900"
+            fetchpriority="high"
+            decoding="async"
+            (load)="imageLoaded.set(true)"
+            (error)="$any($event.target).src = fallbackImage; imageLoaded.set(true)"
+          />
+          @if (savePercent() > 0) {
+            <span class="ui-badge gallery-badge is-sale">Save {{ savePercent() }}%</span>
+          }
+        </div>
+      </div>
+
+      <div class="ui-card info-card">
+        <div class="info-top">
+          <span class="product-category">Supplement bundle</span>
+        </div>
+
+        <h1 class="product-title">{{ b.name }}</h1>
+
+        <div class="price-row">
+          <strong class="price-current">{{ storeConfig.currencyCode() }} {{ b.price | number }}</strong>
+          @if (saveAmount() > 0) {
+            <del class="price-old">{{ storeConfig.currencyCode() }} {{ b.compareAtPrice | number }}</del>
+            <span class="ui-badge bundle-save-badge">
+              Save {{ storeConfig.currencyCode() }} {{ saveAmount() | number }}
+            </span>
+          }
+        </div>
+
+        <!-- Binary availability, same as products: no stock numbers exposed. -->
+        <div class="stock-status-row">
+          @if (b.available) {
+            <span class="ui-badge is-positive"><span class="ui-badge-dot"></span> Available</span>
+          } @else {
+            <span class="ui-badge is-negative"><span class="ui-badge-dot"></span> Out of stock</span>
+          }
+          @if (inCartCount() > 0) {
+            <span class="in-bag-hint">{{ inCartCount() }} in your cart</span>
+          }
+        </div>
+
+        @if (b.description) {
+          <p class="bundle-detail-desc">{{ b.description }}</p>
+        }
+
+        <hr class="ui-divider" />
+
+        <div class="bundle-includes-block">
+          <h2 class="option-label">Included supplements</h2>
+          <ul class="bundle-includes-list">
+            @for (item of b.items; track item.id) {
+              <li [class.is-unavailable]="!item.available">
+                <a [routerLink]="['/product', item.productId]" class="bundle-include-link">
+                  <img
+                    [src]="item.productImage"
+                    [alt]="item.productName"
+                    width="56"
+                    height="56"
+                    loading="lazy"
+                    decoding="async"
+                    (error)="$any($event.target).src = fallbackImage"
+                  />
+                  <span class="bundle-include-text">
+                    <strong>{{ item.quantity }}× {{ item.productName }}</strong>
+                    @if (item.variantSize) {
+                      <small>{{ formatScoopSize(item.variantSize) }}</small>
+                    }
+                  </span>
+                  @if (!item.available) {
+                    <span class="ui-badge is-negative">Out of stock</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <hr class="ui-divider" />
+
+        <div class="purchase-controls">
+          <div class="qty-row">
+            <span class="option-label">Quantity</span>
+            <div class="ui-stepper" role="group" aria-label="Select quantity">
+              <button
+                type="button"
+                class="ui-stepper-btn"
+                [disabled]="quantity() <= 1 || !b.available || maxAddable() < 1"
+                (click)="stepQuantity(-1)"
+                aria-label="Decrease quantity"
+              >
+                <span class="ui-stepper-circle" aria-hidden="true">−</span>
+              </button>
+              <span class="ui-stepper-val">{{ quantity() }}</span>
+              <button
+                type="button"
+                class="ui-stepper-btn"
+                [disabled]="quantity() >= maxAddable() || !b.available"
+                (click)="stepQuantity(1)"
+                aria-label="Increase quantity"
+              >
+                <span class="ui-stepper-circle" aria-hidden="true">+</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cta-stack">
+            <button
+              class="ui-btn ui-btn-primary ui-btn-block"
+              type="button"
+              [disabled]="!b.available || atCartLimit()"
+              (click)="addToCart()"
+            >
+              {{
+                !b.available
+                  ? 'Out of stock'
+                  : atCartLimit()
+                    ? 'Maximum quantity in cart'
+                    : added()
+                      ? 'Added to cart ✓'
+                      : 'Add to cart'
+              }}
+            </button>
+            @if (added()) {
+              <a routerLink="/cart" class="ui-btn ui-btn-secondary ui-btn-block">View cart</a>
+            }
+          </div>
+        </div>
+
+        <hr class="ui-divider" />
+
+        <div class="description-block">
+          <small class="shipping-note">
+            Delivery fees and eligible free-shipping thresholds are calculated at checkout.
+          </small>
+        </div>
+      </div>
+    </section>
+
+    @if (zoomOpen()) {
+      <div class="gallery-zoom" role="dialog" aria-label="Bundle image" (click)="zoomOpen.set(false)">
+        <img [src]="b.image || fallbackImage" [alt]="b.name" />
+        <button type="button" class="gallery-zoom-close" aria-label="Close image">✕</button>
+      </div>
+    }
+
+    <div class="mobile-add-bar" aria-label="Quick add to cart">
+      <div class="mobile-add-meta">
+        <strong>{{ storeConfig.currencyCode() }} {{ b.price | number }}</strong>
+        <small>Bundle · Qty {{ quantity() }}</small>
+      </div>
+      <button
+        class="ui-btn ui-btn-primary"
+        type="button"
+        [disabled]="!b.available || atCartLimit()"
+        (click)="addToCart()"
+      >
+        {{ !b.available ? 'Out of stock' : atCartLimit() ? 'Max in cart' : added() ? 'Added ✓' : 'Add to cart' }}
+      </button>
+    </div>
+  } @else if (notFound()) {
+    <div class="ui-state-box detail-error" role="status">
+      This bundle is no longer available. <a routerLink="/">Browse other bundles</a>
+    </div>
+  }
+</div>

@@ -10,6 +10,7 @@
  * C) Return / restock after Shipped/Delivered: admin_return_restock_order() RPC
  *    (supabase/migrations/20261214000400_order_returns_restock.sql).
  */
+import type { OrderBundleLine } from '../bundle-cart';
 import { formatVariantLabel } from '../supplement-catalog';
 
 export const RETURN_RESTOCK_RPC = 'admin_return_restock_order';
@@ -57,15 +58,28 @@ export interface RestockPreviewLine {
 }
 
 /** Exactly what the return will add back, merged per product/variant (mirrors the RPC's per-variant sum). */
-export function restockPreview(lines: readonly OrderLineLike[]): RestockPreviewLine[] {
+/**
+ * What a return/restock will add back. Bundle lines restock their included supplements
+ * (bundle quantity x item quantity), merged with product lines for the same variant — the same
+ * expansion admin_return_restock_order() does through order_line_stock_rows().
+ */
+export function restockPreview(
+  lines: readonly OrderLineLike[],
+  bundles: readonly OrderBundleLine[] = [],
+): RestockPreviewLine[] {
   const merged = new Map<string, RestockPreviewLine>();
-  for (const line of lines) {
-    const quantity = Number(line.quantity);
-    if (!Number.isInteger(quantity) || quantity < 1) continue;
-    const key = `${line.product.id}:${line.size}:${line.color}`;
+  const add = (productId: number, name: string, size: string, color: string, quantity: number) => {
+    if (!Number.isInteger(quantity) || quantity < 1) return;
+    const key = `${productId}:${size}:${color}`;
     const existing = merged.get(key);
     if (existing) existing.quantity += quantity;
-    else merged.set(key, { key, label: `${line.product.name} (${formatVariantLabel(line.size, line.color)})`, quantity });
+    else merged.set(key, { key, label: `${name} (${formatVariantLabel(size, color)})`, quantity });
+  };
+  for (const line of lines) add(line.product.id, line.product.name, line.size, line.color, Number(line.quantity));
+  for (const bundle of bundles) {
+    for (const item of bundle.items) {
+      add(item.productId, item.productName, item.size, item.color, item.quantity * bundle.quantity);
+    }
   }
   return [...merged.values()];
 }

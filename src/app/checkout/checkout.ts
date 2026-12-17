@@ -73,7 +73,7 @@ export class Checkout implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    if (!this.store.cart().length) {
+    if (!this.store.hasCartLines()) {
       this.router.navigate(['/cart']);
       return;
     }
@@ -82,6 +82,11 @@ export class Checkout implements OnInit {
       const variantText = formatVariantLabel(unavailableItem.size, unavailableItem.color);
       const sizeLabel = variantText ? ` (${variantText})` : '';
       this.error.set(`${unavailableItem.product.name}${sizeLabel} is currently unavailable. Please update your cart before placing your order.`);
+      return;
+    }
+    const unavailableBundle = this.store.bundleCart().find((line) => !line.available);
+    if (unavailableBundle) {
+      this.error.set(`${unavailableBundle.name} is currently unavailable. Please update your cart before placing your order.`);
       return;
     }
     const checkoutDetails = this.form.getRawValue();
@@ -130,13 +135,28 @@ export class Checkout implements OnInit {
         city: checkoutDetails.city,
         address: checkoutDetails.address,
         notes: checkoutDetails.notes,
-        lines: order.lines.map((line) => ({
-          name: line.product.name,
-          size: line.size,
-          flavor: flavorLabel(line.color) || null,
-          quantity: line.quantity,
-          unitPrice: line.product.price,
-        })),
+        lines: [
+          ...order.lines.map((line) => ({
+            name: line.product.name,
+            size: line.size,
+            flavor: flavorLabel(line.color) || null,
+            quantity: line.quantity,
+            unitPrice: line.product.price,
+          })),
+          // Bundles: one line at the bundle price, with every included supplement listed under it.
+          ...order.bundles.map((bundle) => ({
+            name: bundle.name,
+            size: null,
+            flavor: null,
+            quantity: bundle.quantity,
+            unitPrice: bundle.unitPrice,
+            bundleItems: bundle.items.map((item) => ({
+              name: [item.productName, flavorLabel(item.color)].filter(Boolean).join(' — '),
+              size: item.size,
+              quantity: item.quantity * bundle.quantity,
+            })),
+          })),
+        ],
         subtotal: order.subtotal,
         discount: order.discount,
         couponCode: order.couponCode,

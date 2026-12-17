@@ -473,3 +473,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.checkout-bundle-items {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}

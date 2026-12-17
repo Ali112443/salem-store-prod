@@ -58,6 +58,20 @@
                 <span>{{ confirmedCurrency() }} {{ line.product.price * line.quantity | number }}</span>
               </div>
             }
+            @for (bundle of ord.bundles; track bundle.bundleId) {
+              <div class="confirm-line-row">
+                <div>
+                  <strong>{{ bundle.name }}</strong>
+                  <small>Bundle × {{ bundle.quantity }}</small>
+                  <small class="checkout-bundle-items">
+                    @for (item of bundle.items; track item.productId + ':' + item.variantId; let last = $last) {
+                      {{ item.quantity * bundle.quantity }}× {{ item.productName }}@if (item.size) { ({{ formatScoopSize(item.size) }})}@if (!last) {, }
+                    }
+                  </small>
+                </div>
+                <span>{{ confirmedCurrency() }} {{ bundle.lineTotal | number }}</span>
+              </div>
+            }
           </div>
           <hr class="ui-divider" />
           <div class="confirm-totals">
@@ -329,6 +343,31 @@
                   </div>
                   <span class="checkout-item-price">
                     {{ storeConfig.currencyCode() }} {{ item.product.price * item.quantity | number }}
+                  </span>
+                </div>
+              }
+              @for (line of store.bundleCart(); track line.bundleId) {
+                <div class="checkout-item">
+                  <img
+                    [src]="line.image || '/images/product-placeholder.svg'"
+                    [alt]="line.name"
+                    width="56"
+                    height="56"
+                    loading="lazy"
+                    decoding="async"
+                    (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                  />
+                  <div class="checkout-item-info">
+                    <strong>{{ line.name }}</strong>
+                    <small>Bundle · Qty {{ line.quantity }}</small>
+                    <small class="checkout-bundle-items">
+                      @for (item of line.items; track item.productId + ':' + item.variantId; let last = $last) {
+                        {{ item.quantity * line.quantity }}× {{ item.productName }}@if (item.size) { ({{ formatScoopSize(item.size) }})}@if (!last) {, }
+                      }
+                    </small>
+                  </div>
+                  <span class="checkout-item-price">
+                    {{ storeConfig.currencyCode() }} {{ line.price * line.quantity | number }}
                   </span>
                 </div>
               }

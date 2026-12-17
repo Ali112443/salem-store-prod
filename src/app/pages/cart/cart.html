@@ -1,11 +1,11 @@
-<div class="container cart-page" [class.has-mobile-bar]="store.cart().length > 0">
+<div class="container cart-page" [class.has-mobile-bar]="store.hasCartLines()">
   @if (error()) {
     <div class="ui-state-box is-error cart-alert-banner" role="alert">
       {{ error() }}
     </div>
   }
 
-  @if (store.cart().length) {
+  @if (store.hasCartLines()) {
     <div class="cart-layout">
       <section class="ui-card cart-card" aria-label="Shopping cart items">
         <div class="cart-card-head">
@@ -112,6 +112,101 @@
                       [disabled]="atMaxStock(item) || unavailable(item)"
                       (click)="quantity(item, 1)"
                       [attr.aria-label]="'Increase quantity of ' + item.product.name"
+                    >
+                      <span class="ui-stepper-circle" aria-hidden="true">+</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+
+          <!-- Bundle lines: priced at the bundle price, with the included supplements listed. -->
+          @for (line of store.bundleCart(); track line.bundleId; let bundleIdx = $index) {
+            <article class="cart-row cart-bundle-row" [class.is-unavailable]="!line.available">
+              <a [routerLink]="['/bundles', line.bundleId]" class="cart-thumb" tabindex="-1" aria-hidden="true">
+                <img
+                  [src]="line.image || '/images/product-placeholder.svg'"
+                  [alt]="line.name"
+                  width="116"
+                  height="116"
+                  decoding="async"
+                  [attr.loading]="store.cart().length + bundleIdx > 2 ? 'lazy' : null"
+                  (error)="$any($event.target).src='/images/product-placeholder.svg'"
+                />
+              </a>
+
+              <div class="cart-item-body">
+                <div class="cart-item-top">
+                  <div class="cart-item-info">
+                    <a [routerLink]="['/bundles', line.bundleId]" class="cart-item-title">{{ line.name }}</a>
+                    <div class="cart-item-meta">
+                      <span>Bundle</span>
+                      @if (line.quantity > 1) {
+                        <span>Unit price: {{ storeConfig.currencyCode() }} {{ line.price | number }}</span>
+                      }
+                    </div>
+                    <ul class="cart-bundle-items" aria-label="Included supplements">
+                      @for (item of line.items; track item.productId + ':' + item.variantId) {
+                        <li>
+                          {{ item.quantity * line.quantity }}× {{ item.productName }}
+                          @if (item.size) {
+                            <span class="cart-bundle-size">{{ formatScoopSize(item.size) }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </div>
+
+                  <strong class="cart-item-price">
+                    {{ storeConfig.currencyCode() }} {{ line.price * line.quantity | number }}
+                  </strong>
+                </div>
+
+                @if (!line.available) {
+                  <p class="item-inline-msg is-error" role="alert">
+                    Currently unavailable — please remove this bundle to proceed to checkout.
+                  </p>
+                } @else if (line.quantity >= maxBundleQuantity) {
+                  <p class="item-inline-msg" role="status">Maximum available quantity selected.</p>
+                }
+
+                <div class="cart-item-bottom">
+                  <div class="cart-row-icons">
+                    <button
+                      type="button"
+                      class="ui-icon-btn row-icon-btn is-remove"
+                      (click)="store.removeBundle(line.bundleId)"
+                      [attr.aria-label]="'Remove ' + line.name + ' from cart'"
+                      title="Remove bundle"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="ui-stepper" role="group" [attr.aria-label]="'Quantity for ' + line.name">
+                    <button
+                      type="button"
+                      class="ui-stepper-btn"
+                      [disabled]="line.quantity <= 1 || !line.available"
+                      (click)="bundleQuantity(line.bundleId, line.quantity - 1)"
+                      [attr.aria-label]="'Decrease quantity of ' + line.name"
+                    >
+                      <span class="ui-stepper-circle" aria-hidden="true">−</span>
+                    </button>
+                    <span class="ui-stepper-val">{{ line.quantity }}</span>
+                    <button
+                      type="button"
+                      class="ui-stepper-btn"
+                      [disabled]="line.quantity >= maxBundleQuantity || !line.available"
+                      (click)="bundleQuantity(line.bundleId, line.quantity + 1)"
+                      [attr.aria-label]="'Increase quantity of ' + line.name"
                     >
                       <span class="ui-stepper-circle" aria-hidden="true">+</span>
                     </button>

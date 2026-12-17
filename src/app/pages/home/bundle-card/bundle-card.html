@@ -1,4 +1,6 @@
 @if (bundle(); as b) {
+  <!-- The whole card is one link to the bundle page (focusable; Enter opens it). -->
+  <a class="bundle-link" [routerLink]="['/bundles', b.id]" [attr.aria-label]="linkLabel()">
   <!-- Upload bundle images at a 4:3 ratio (e.g. 1200x900). Images fill 80% of the card and are cropped slightly if the ratio differs. -->
   <div class="bundle-media">
     @if (b.image) {
@@ -29,10 +31,10 @@
 
     <div class="bundle-price-row">
       <strong>{{ currencyCode() }} {{ b.price | number }}</strong>
-      @if (b.regularValue > b.price) {
-        <del>{{ currencyCode() }} {{ b.regularValue | number }}</del>
+      @if (b.compareAtPrice > b.price) {
+        <del>{{ currencyCode() }} {{ b.compareAtPrice | number }}</del>
         <span class="ui-badge bundle-save-badge">
-          Save {{ currencyCode() }} {{ b.regularValue - b.price | number }}
+          Save {{ currencyCode() }} {{ b.compareAtPrice - b.price | number }}
         </span>
       }
     </div>
@@ -46,6 +48,7 @@
       <p class="sr-only">Includes: {{ itemsSummary() }}</p>
     }
   </div>
+  </a>
 } @else {
   <div class="ui-skeleton bundle-media bundle-skeleton-media"></div>
   <div class="bundle-body">

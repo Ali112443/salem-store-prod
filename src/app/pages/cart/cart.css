@@ -401,3 +401,23 @@
     font-size: 0.95rem;
   }
 }
+
+/* Bundle lines: included supplements under the bundle name. */
+.cart-bundle-items {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.cart-bundle-size {
+  margin-inline-start: 0.35rem;
+  font-size: 0.72rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+}

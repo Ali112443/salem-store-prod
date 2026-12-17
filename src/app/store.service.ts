@@ -10,6 +10,21 @@ import {
   parseOutOfStockVariantId,
 } from './checkout-contract.mjs';
 import { RETURN_RESTOCK_RPC, isMissingReturnsMigration, returnErrorMessage } from './orders/order-admin-actions';
+import {
+  BundleCartItem,
+  BundleSnapshotSource,
+  OrderBundleLine,
+  addBundleToCart,
+  bundleCartCount,
+  bundleCartSubtotal,
+  bundleOrderRequestLines,
+  isBundleOrderLine,
+  orderBundleLineFromRow,
+  parseUnavailableBundleId,
+  removeBundleFromCart,
+  removeBundlesWithVariant,
+  sanitizeStoredBundleCart,
+} from './bundle-cart';
 
 export interface Product {
   id: number;
@@ -62,7 +77,10 @@ export interface Order {
   currencyCode: string | null;
   status: string;
   items: number;
+  /** Product lines (unchanged format). */
   lines: CartItem[];
+  /** Bundle lines (orders.lines entries with kind = 'bundle'). */
+  bundles: OrderBundleLine[];
   shipping: unknown;
   paymentMethod: string | null;
   paymentStatus: string | null;
@@ -109,7 +127,9 @@ const ORDER_COLS =
   'id,public_code,created_at,total,subtotal,discount_total,shipping_fee,coupon_code,currency_code,status,lines,shipping,payment_method,payment_status';
 
 function toOrder(row: OrderRow): Order {
-  const lines: OrderLineRow[] = Array.isArray(row.lines) ? row.lines as OrderLineRow[] : [];
+  const allLines: unknown[] = Array.isArray(row.lines) ? row.lines : [];
+  const lines = allLines.filter((line) => !isBundleOrderLine(line)) as OrderLineRow[];
+  const bundles = allLines.filter(isBundleOrderLine).map((line) => orderBundleLineFromRow(line as Record<string, unknown>));
   return {
     id: String(row.id),
     publicCode: row.public_code ?? '',
@@ -121,7 +141,9 @@ function toOrder(row: OrderRow): Order {
     couponCode: row.coupon_code ?? null,
     currencyCode: row.currency_code ?? null,
     status: row.status,
-    items: lines.reduce((sum, line) => sum + Number(line.quantity ?? 0), 0),
+    items:
+      lines.reduce((sum, line) => sum + Number(line.quantity ?? 0), 0) +
+      bundles.reduce((sum, line) => sum + line.quantity, 0),
     lines: lines.map((line) => ({
       product: {
         id: Number(line.product?.id ?? line.product_id),
@@ -146,11 +168,14 @@ function toOrder(row: OrderRow): Order {
       size: line.size ?? '',
       color: line.color ?? '',
     })),
+    bundles,
     shipping: row.shipping,
     paymentMethod: row.payment_method ?? (typeof row.shipping?.['paymentMethod'] === 'string' ? row.shipping['paymentMethod'] : null),
     paymentStatus: row.payment_status ?? null,
   };
 }
+
+const BUNDLE_CART_KEY = 'iron-cart-bundles';
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -166,6 +191,8 @@ export class StoreService {
   private readonly supabase = inject(SupabaseService).client;
   private memoryOrderAttempt: { fingerprint: string; key: string } | null = null;
   cart = signal<CartItem[]>(load<CartItem[]>('iron-cart', []));
+  /** Bundle lines, kept apart from product lines so the product cart format never changes. */
+  readonly bundleCart = signal<BundleCartItem[]>(sanitizeStoredBundleCart(load<unknown>(BUNDLE_CART_KEY, [])));
   wishlist = signal<number[]>(load<number[]>('iron-wishlist', []));
   orders = signal<Order[]>([]);
   /** Admin: returns recorded by admin_return_restock_order(), keyed by order id. */
@@ -181,10 +208,15 @@ export class StoreService {
   coupon = signal('');
   readonly estimatedDiscount = computed(() => 0);
 
-  readonly cartCount = computed(() => this.cart().reduce((sum, item) => sum + item.quantity, 0));
-  readonly subtotal = computed(() =>
-    this.cart().reduce((sum, item) => sum + item.product.price * item.quantity, 0),
+  readonly cartCount = computed(
+    () => this.cart().reduce((sum, item) => sum + item.quantity, 0) + bundleCartCount(this.bundleCart()),
   );
+  readonly subtotal = computed(
+    () =>
+      this.cart().reduce((sum, item) => sum + item.product.price * item.quantity, 0) +
+      bundleCartSubtotal(this.bundleCart()),
+  );
+  readonly hasCartLines = computed(() => this.cart().length > 0 || this.bundleCart().length > 0);
   /** Local values are display estimates only; create_order returns the final total. */
   readonly discount = computed(() => this.estimatedDiscount());
   readonly total = computed(() => this.subtotal());
@@ -202,6 +234,26 @@ export class StoreService {
     } catch {
       // The in-memory cart remains usable when browser storage is unavailable.
     }
+  }
+
+  saveBundleCart(items: BundleCartItem[]) {
+    this.bundleCart.set(items);
+    try {
+      localStorage.setItem(BUNDLE_CART_KEY, JSON.stringify(items));
+    } catch {
+      // The in-memory cart remains usable when browser storage is unavailable.
+    }
+  }
+
+  /** Adds a bundle at the bundle price; returns how many units were added (capped at 20 per bundle). */
+  addBundleToCart(bundle: BundleSnapshotSource, quantity = 1): number {
+    const { lines, added } = addBundleToCart(this.bundleCart(), bundle, quantity);
+    if (added > 0) this.saveBundleCart(lines);
+    return added;
+  }
+
+  removeBundle(bundleId: number) {
+    this.saveBundleCart(removeBundleFromCart(this.bundleCart(), bundleId));
   }
 
   addToCart(product: Product, size?: string, color?: string) {
@@ -330,6 +382,15 @@ export class StoreService {
     }));
   }
 
+  private clearOrderAttempt() {
+    this.memoryOrderAttempt = null;
+    try {
+      sessionStorage.removeItem('spider-order-attempt');
+    } catch {
+      // Storage can be disabled.
+    }
+  }
+
   private async idempotencyKey(payload: unknown): Promise<string> {
     const serialized = JSON.stringify(payload);
     let fingerprint = serialized;
@@ -368,14 +429,37 @@ export class StoreService {
 
   async placeOrder(shipping: CheckoutShipping, paymentMethod: string): Promise<Order> {
     const cart = this.cart();
-    if (cart.length === 0) throw new Error('Your cart is empty');
-    const request = { cart, shipping, paymentMethod, coupon: this.coupon().trim().toUpperCase() };
+    const bundles = this.bundleCart();
+    if (cart.length === 0 && bundles.length === 0) throw new Error('Your cart is empty');
+    const bundleLines = bundleOrderRequestLines(bundles);
+    // bundleLines only joins the fingerprint when present, so product-only requests hash exactly as before.
+    const request = bundleLines.length
+      ? { cart, bundles: bundleLines, shipping, paymentMethod, coupon: this.coupon().trim().toUpperCase() }
+      : { cart, shipping, paymentMethod, coupon: this.coupon().trim().toUpperCase() };
     const idempotencyKey = await this.idempotencyKey(request);
     const { data, error } = await this.supabase.rpc('create_order', {
-      ...buildCreateOrderArgs(cart, shipping, paymentMethod, request.coupon, idempotencyKey),
+      ...buildCreateOrderArgs(cart, shipping, paymentMethod, request.coupon, idempotencyKey, bundleLines),
     });
     if (error) {
       const outOfStockVariantId = parseOutOfStockVariantId(error);
+      const inProductCart =
+        outOfStockVariantId !== null &&
+        cart.some((entry) => entry.product.variants?.some((variant) => variant.id === outOfStockVariantId));
+      if (outOfStockVariantId !== null && !inProductCart && bundles.some((b) => b.items.some((i) => i.variantId === outOfStockVariantId))) {
+        const { lines, message } = removeBundlesWithVariant(bundles, outOfStockVariantId);
+        this.saveBundleCart(lines);
+        this.clearOrderAttempt();
+        throw new Error(message);
+      }
+      const unavailableBundleId = parseUnavailableBundleId(error);
+      if (unavailableBundleId !== null) {
+        const gone = bundles.find((b) => b.bundleId === unavailableBundleId);
+        this.saveBundleCart(removeBundleFromCart(bundles, unavailableBundleId));
+        this.clearOrderAttempt();
+        throw new Error(
+          `Sorry, ${gone?.name ?? 'one of the bundles in your cart'} is no longer available. We removed it from your cart.`,
+        );
+      }
       if (outOfStockVariantId !== null) {
         const { cart: updatedCart, message } = applyOutOfStockToCart(cart, outOfStockVariantId, 0);
         this.saveCart(updatedCart);
@@ -402,6 +486,7 @@ export class StoreService {
     const order = toOrder(row as unknown as OrderRow);
     this.orders.update((current) => [order, ...current.filter((item) => item.id !== order.id)]);
     this.saveCart([]);
+    this.saveBundleCart([]);
     this.coupon.set('');
     try {
       sessionStorage.removeItem('spider-order-attempt');

@@ -163,6 +163,7 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     expect(pubBundleMatch).not.toBeNull();
     expect(pubBundleItemMatch).not.toBeNull();
     expect(pubBundleMatch![1]).not.toContain('updated_at');
+    expect(pubBundleMatch![1].split(',')).toContain('old_price');
     expect(pubBundleItemMatch![1]).not.toContain('created_at');
 
     // Product detail template must never expose stock counts or color pickers
@@ -255,6 +256,11 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     );
     expect(cardCss).not.toContain('object-fit: contain');
 
+    // The whole card links to the bundle page; Save badge uses old price (or the items total)
+    expect(cardHtml).toContain(`<a class="bundle-link" [routerLink]="['/bundles', b.id]"`);
+    expect(cardHtml).toContain('@if (b.compareAtPrice > b.price)');
+    expect(cardHtml).not.toContain('regularValue');
+
     // Category bar pills target #collection so clicking any category scrolls to the catalog
     const headerHtml = readFileSync(resolve(process.cwd(), 'src/app/layout/header/header.html'), 'utf8');
     expect(headerHtml).toContain('fragment="collection"');
@@ -307,5 +313,43 @@ describe('Supplements catalog, validation, and storefront security contracts', (
     expect(computeHorizontalScrollDelta(-1, 440, false)).toBe(-440);
     expect(computeHorizontalScrollDelta(1, 440, true)).toBe(-440);
     expect(computeHorizontalScrollDelta(-1, 440, true)).toBe(440);
+  });
+
+  it('makes bundles purchasable: /bundles/:id route, details page, and a backward-compatible order migration', () => {
+    const routes = readFileSync(resolve(process.cwd(), 'src/app/app.routes.ts'), 'utf8');
+    expect(routes).toContain("path: 'bundles/:id'");
+    expect(routes).toContain("import('./pages/bundle-detail/bundle-detail')");
+
+    const detailHtml = readFileSync(resolve(process.cwd(), 'src/app/pages/bundle-detail/bundle-detail.html'), 'utf8');
+    expect(detailHtml).toContain('Included supplements');
+    expect(detailHtml).toContain('(click)="addToCart()"');
+    expect(detailHtml).toContain("'Out of stock'");
+    expect(detailHtml).not.toMatch(/stock\s*\}\}/); // no stock numbers, like products
+
+    const migration = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20261217000100_supplement_bundles_in_orders.sql'),
+      'utf8',
+    );
+    // Bundle lines are priced server-side and only accept {bundle_id, quantity}
+    expect(migration).toContain("k not in ('bundle_id', 'quantity')");
+    expect(migration).toContain("raise exception 'BUNDLE_UNAVAILABLE:%'");
+    expect(migration).toContain("'kind', 'bundle'");
+    // Product lines keep their exact key whitelist
+    expect(migration).toContain("k not in ('product_id', 'quantity', 'size', 'color')");
+    // Every stock/history reader goes through the expanding helper
+    for (const fn of [
+      'enforce_order_transitions',
+      'admin_return_restock_order',
+      'prevent_ordered_product_delete',
+      'prevent_ordered_variant_delete',
+      'product_order_count',
+      'has_delivered_purchase',
+    ]) {
+      const body = migration.split(`create or replace function public.${fn}(`)[1]?.split('$function$;')[0] ?? '';
+      expect(body, fn).toContain('public.order_line_stock_rows(');
+      expect(body, fn).not.toContain('jsonb_array_elements(case when jsonb_typeof(o.lines)');
+    }
+    expect(migration).toContain('add column if not exists old_price numeric(12, 2)');
+    expect(migration).toContain('grant select (old_price) on table public.spider_store_bundles to anon, authenticated');
   });
 });
