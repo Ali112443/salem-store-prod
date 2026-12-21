@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit } from '@angular/core';
+import { CloudinaryImagePipe } from '../../cloudinary-image.pipe';
 import { Product, StoreService } from '../../store.service';
 import { Router, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -7,7 +8,7 @@ import { StoreConfigService } from '../../store-config.service';
 import { categoryDisplayLabel, INTERNAL_NEUTRAL_COLOR, productFlavors } from '../../supplement-catalog';
 
 @Component({
-  imports: [RouterLink, DecimalPipe],
+  imports: [RouterLink, DecimalPipe, CloudinaryImagePipe],
   selector: 'app-wishlist',
   styleUrl: './wishlist.css',
   templateUrl: './wishlist.html',

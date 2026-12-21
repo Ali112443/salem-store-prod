@@ -5,7 +5,7 @@
   <div class="bundle-media">
     @if (b.image) {
       <img
-        [src]="b.image"
+        [src]="b.image | cdnImg: 800"
         [alt]="imageAlt()"
         width="1200"
         height="900"

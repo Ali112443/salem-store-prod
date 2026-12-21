@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { CloudinaryImagePipe } from '../../cloudinary-image.pipe';
 import { StoreService } from '../../store.service';
 import { ProductService } from '../../product.service';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { BundleService } from '../../bundle.service';
 import { MAX_BUNDLE_QUANTITY, bundleCartSnapshot, setBundleQuantity } from '../../bundle-cart';
 
 @Component({
-  imports: [RouterLink, DecimalPipe],
+  imports: [RouterLink, DecimalPipe, CloudinaryImagePipe],
   selector: 'app-cart',
   styleUrl: './cart.css',
   templateUrl: './cart.html',

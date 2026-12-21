@@ -32,7 +32,7 @@
             <div class="ui-skeleton gallery-shimmer" aria-hidden="true"></div>
           }
           <img
-            [src]="b.image || fallbackImage"
+            [src]="(b.image | cdnImg: 1200) || fallbackImage"
             (click)="zoomOpen.set(true)"
             [alt]="b.name + ' — supplement bundle'"
             width="1200"
@@ -90,7 +90,7 @@
               <li [class.is-unavailable]="!item.available">
                 <a [routerLink]="['/product', item.productId]" class="bundle-include-link">
                   <img
-                    [src]="item.productImage"
+                    [src]="item.productImage | cdnImg: 160"
                     [alt]="item.productName"
                     width="56"
                     height="56"
@@ -176,7 +176,7 @@
 
     @if (zoomOpen()) {
       <div class="gallery-zoom" role="dialog" aria-label="Bundle image" (click)="zoomOpen.set(false)">
-        <img [src]="b.image || fallbackImage" [alt]="b.name" />
+        <img [src]="(b.image | cdnImg: 1600) || fallbackImage" [alt]="b.name" />
         <button type="button" class="gallery-zoom-close" aria-label="Close image">✕</button>
       </div>
     }

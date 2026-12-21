@@ -118,7 +118,7 @@
 
             <img
               class="ab-thumb"
-              [src]="bundle.image || '/images/product-placeholder.svg'"
+              [src]="(bundle.image | cdnImg: 160) || '/images/product-placeholder.svg'"
               [alt]="bundle.name"
               width="64"
               height="64"
@@ -376,7 +376,7 @@
                     <div class="prod-cell">
                       <img
                         class="prod-thumb"
-                        [src]="product.image"
+                        [src]="product.image | cdnImg: 120"
                         [alt]="product.name"
                         width="40"
                         height="40"
@@ -429,7 +429,7 @@
                 <div class="m-card-top">
                   <img
                     class="prod-thumb"
-                    [src]="product.image"
+                    [src]="product.image | cdnImg: 120"
                     [alt]="product.name"
                     width="40"
                     height="40"
@@ -647,7 +647,7 @@
         <div class="v-image-cell">
           <img
             class="v-thumb"
-            [src]="variant.image || product.image || '/images/product-placeholder.svg'"
+            [src]="(variant.image || product.image | cdnImg: 160) || '/images/product-placeholder.svg'"
             [alt]="product.name + ' ' + sizeLabel"
             width="36"
             height="36"

@@ -256,7 +256,7 @@
                 @for (line of order.lines; track line.product.id + ':' + line.size + ':' + line.color) {
                   <div class="order-line">
                     <img
-                      [src]="line.product.image || '/images/product-placeholder.svg'"
+                      [src]="(line.product.image | cdnImg: 160) || '/images/product-placeholder.svg'"
                       [alt]="line.product.name"
                       width="48"
                       height="58"
@@ -275,7 +275,7 @@
                 @for (bundle of order.bundles; track bundle.bundleId) {
                   <div class="order-line order-bundle-line">
                     <img
-                      [src]="bundle.image || '/images/product-placeholder.svg'"
+                      [src]="(bundle.image | cdnImg: 160) || '/images/product-placeholder.svg'"
                       [alt]="bundle.name"
                       width="48"
                       height="58"

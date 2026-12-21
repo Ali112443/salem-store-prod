@@ -1,4 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { CloudinaryImagePipe } from '../cloudinary-image.pipe';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StoreService } from '../store.service';
@@ -26,7 +27,7 @@ export interface FormattedShipping {
 }
 
 @Component({
-  imports: [RouterLink, DecimalPipe, DatePipe],
+  imports: [RouterLink, DecimalPipe, DatePipe, CloudinaryImagePipe],
   selector: 'app-orders',
   styleUrl: './orders.css',
   templateUrl: './orders.html',

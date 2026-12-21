@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { CloudinaryImagePipe } from '../cloudinary-image.pipe';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CartItem, StoreService } from '../store.service';
@@ -20,7 +21,7 @@ import {
 const STORE_WHATSAPP_NUMBER = '201019113718';
 
 @Component({
-  imports: [ReactiveFormsModule, DecimalPipe, RouterLink],
+  imports: [ReactiveFormsModule, DecimalPipe, RouterLink, CloudinaryImagePipe],
   selector: 'app-checkout',
   styleUrl: './checkout.css',
   templateUrl: './checkout.html',

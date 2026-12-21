@@ -211,7 +211,7 @@
             <div class="card-media">
               <a [routerLink]="['/product', offer.id]" class="card-media-link">
                 <img
-                  [src]="offer.image"
+                  [src]="offer.image | cdnImg: 600"
                   [alt]="offer.name"
                   width="800"
                   height="800"
@@ -444,7 +444,7 @@
             <div class="card-media">
               <a [routerLink]="['/product', product.id]" class="card-media-link">
                 <img
-                  [src]="product.image"
+                  [src]="product.image | cdnImg: 600"
                   [alt]="product.name"
                   width="800"
                   height="800"

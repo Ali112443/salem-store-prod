@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { CloudinaryImagePipe } from '../../cloudinary-image.pipe';
 import { parseSortPriority } from '../../catalog-order';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -57,7 +58,7 @@ interface BundleDraftRow {
 
 @Component({
   selector: 'app-admin-products',
-  imports: [ReactiveFormsModule, DecimalPipe, DatePipe, RouterLink, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, DecimalPipe, DatePipe, RouterLink, NgTemplateOutlet, CloudinaryImagePipe],
   templateUrl: './admin-products.html',
   styleUrl: './admin-products.css',
 })

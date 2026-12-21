@@ -491,7 +491,7 @@
       @for (item of discountedProducts(); track item.id) {
         <div class="list-row">
           <div class="row-media-info">
-            <img [src]="item.image" [alt]="item.name" width="44" height="44" class="row-thumb" loading="lazy" />
+            <img [src]="item.image | cdnImg: 120" [alt]="item.name" width="44" height="44" class="row-thumb" loading="lazy" />
             <div class="row-info">
               <strong>{{ item.name }}</strong>
               <small>

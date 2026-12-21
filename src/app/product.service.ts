@@ -3,7 +3,9 @@ import { Product, ProductVariant, StoreService } from './store.service';
 import { SupabaseService } from './supabase.service';
 import { mapProductRow } from './product-mapper.mjs';
 import { INTERNAL_NEUTRAL_COLOR, SUPPLEMENT_CATEGORIES } from './supplement-catalog';
-import { prepareImageForUpload, UPLOAD_CACHE_CONTROL_SECONDS } from './image-upload-optimizer';
+import { prepareImageForUpload } from './image-upload-optimizer';
+import { CloudinaryUploadService } from './cloudinary-upload.service';
+import { isCloudinaryUrl } from './cloudinary-url';
 import {
   ADJUST_STOCK_RPC,
   SET_STOCK_RPC,
@@ -98,6 +100,7 @@ export const toProduct = mapProductRow;
 export class ProductService {
   private supabase = inject(SupabaseService).client;
   private store = inject(StoreService);
+  private cloudinary = inject(CloudinaryUploadService);
 
   readonly products = signal<Product[]>([]);
   readonly offers = signal<Product[]>([]);
@@ -499,6 +502,8 @@ export class ProductService {
   }
 
   async deleteStorageImage(url: string | null | undefined) {
+    // Cloudinary images are never removed from here (no API secret in the browser).
+    if (isCloudinaryUrl(url)) return;
     const path = this.extractStoragePath(url);
     if (!path) return;
     try {
@@ -778,14 +783,9 @@ export class ProductService {
     // Resize (longest side <= 1600 px) and convert to WebP in the browser; falls back to the
     // original file if the browser cannot decode/encode it (see image-upload-optimizer.ts).
     const prepared = await prepareImageForUpload(file);
-    const path = `${crypto.randomUUID()}.${prepared.extension}`;
-    const bucket = (await this.supabase.storage()).from('product-images');
-    const { error } = await bucket.upload(path, prepared.blob, {
-      contentType: prepared.contentType,
-      cacheControl: UPLOAD_CACHE_CONTROL_SECONDS,
-      upsert: false,
-    });
-    if (error) throw new Error(error.message);
-    return bucket.getPublicUrl(path).data.publicUrl;
+    // New uploads go to Cloudinary (unsigned preset); existing Supabase Storage URLs keep working.
+    const filename = `${crypto.randomUUID()}.${prepared.extension}`;
+    const { secureUrl } = await this.cloudinary.upload(prepared.blob, filename);
+    return secureUrl;
   }
 }

@@ -18,7 +18,7 @@
             <article class="cart-row" [class.is-unavailable]="unavailable(item)">
               <a [routerLink]="['/product', item.product.id]" class="cart-thumb" tabindex="-1" aria-hidden="true">
                 <img
-                  [src]="itemImage(item)"
+                  [src]="itemImage(item) | cdnImg: 240"
                   [alt]="item.product.name"
                   width="116"
                   height="116"
@@ -126,7 +126,7 @@
             <article class="cart-row cart-bundle-row" [class.is-unavailable]="!line.available">
               <a [routerLink]="['/bundles', line.bundleId]" class="cart-thumb" tabindex="-1" aria-hidden="true">
                 <img
-                  [src]="line.image || '/images/product-placeholder.svg'"
+                  [src]="(line.image | cdnImg: 240) || '/images/product-placeholder.svg'"
                   [alt]="line.name"
                   width="116"
                   height="116"

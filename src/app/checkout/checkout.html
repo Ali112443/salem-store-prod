@@ -329,7 +329,7 @@
               @for (item of store.cart(); track item.product.id + ':' + item.size + ':' + item.color) {
                 <div class="checkout-item">
                   <img
-                    [src]="itemImage(item)"
+                    [src]="itemImage(item) | cdnImg: 160"
                     [alt]="item.product.name"
                     width="56"
                     height="56"
@@ -349,7 +349,7 @@
               @for (line of store.bundleCart(); track line.bundleId) {
                 <div class="checkout-item">
                   <img
-                    [src]="line.image || '/images/product-placeholder.svg'"
+                    [src]="(line.image | cdnImg: 160) || '/images/product-placeholder.svg'"
                     [alt]="line.name"
                     width="56"
                     height="56"

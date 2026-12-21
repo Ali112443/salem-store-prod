@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { CloudinaryImagePipe } from '../../cloudinary-image.pipe';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -23,7 +24,7 @@ import { buildFactsRows } from '../../supplement-facts';
 const FALLBACK_IMAGE = '/images/product-placeholder.svg';
 
 @Component({
-  imports: [DecimalPipe, RouterLink, ReactiveFormsModule],
+  imports: [DecimalPipe, RouterLink, ReactiveFormsModule, CloudinaryImagePipe],
   selector: 'app-product-detail',
   templateUrl: './product-detail.html',
   styleUrls: ['./product-detail.css', './product-detail-facts.css'],

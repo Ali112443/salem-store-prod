@@ -38,7 +38,7 @@
             <div class="ui-skeleton gallery-shimmer" aria-hidden="true"></div>
           }
           <img
-            [src]="gallerySrc()"
+            [src]="gallerySrc() | cdnImg: 1200"
             (click)="zoomOpen.set(true)"
             [alt]="item.name + (showingLabel() ? ' nutrition label' : activeSize() ? ' — ' + formatVariantLabel(activeSize(), activeColor()) : '')"
             width="720"
@@ -67,7 +67,7 @@
               (click)="showingLabel.set(false)"
               aria-label="Front of pack"
             >
-              <img [src]="displayedImage()" alt="" loading="lazy" decoding="async" />
+              <img [src]="displayedImage() | cdnImg: 200" alt="" loading="lazy" decoding="async" />
             </button>
             <button
               type="button"
@@ -258,7 +258,7 @@
 
     @if (zoomOpen()) {
       <div class="gallery-zoom" role="dialog" aria-label="Product image" (click)="zoomOpen.set(false)">
-        <img [src]="gallerySrc()" [alt]="item.name" />
+        <img [src]="gallerySrc() | cdnImg: 1600" [alt]="item.name" />
         <button type="button" class="gallery-zoom-close" aria-label="Close image">✕</button>
       </div>
     }

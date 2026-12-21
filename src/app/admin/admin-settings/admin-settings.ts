@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { CloudinaryImagePipe } from '../../cloudinary-image.pipe';
 import { DecimalPipe } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ function optionalHttpsValidator(control: AbstractControl): ValidationErrors | nu
 
 @Component({
   selector: 'app-admin-settings',
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, CloudinaryImagePipe],
   templateUrl: './admin-settings.html',
   styleUrl: './admin-settings.css',
 })

@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { CloudinaryImagePipe } from '../../cloudinary-image.pipe';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ const FALLBACK_IMAGE = '/images/product-placeholder.svg';
  * included supplements, quantity and Add to cart.
  */
 @Component({
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, CloudinaryImagePipe],
   selector: 'app-bundle-detail',
   templateUrl: './bundle-detail.html',
   styleUrls: ['../product-detail/product-detail.css', './bundle-detail.css'],

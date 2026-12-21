@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { CloudinaryImagePipe } from '../../cloudinary-image.pipe';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink, Scroll } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -47,7 +48,7 @@ function parsePositivePage(raw: string | null | undefined): number {
 }
 
 @Component({
-  imports: [RouterLink, DecimalPipe, BundleCard],
+  imports: [RouterLink, DecimalPipe, BundleCard, CloudinaryImagePipe],
   selector: 'app-home',
   styleUrls: ['./home.css', './home-ui.css'],
   templateUrl: './home.html',

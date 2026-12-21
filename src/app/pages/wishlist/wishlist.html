@@ -29,7 +29,7 @@
           <div class="wish-media">
             <a [routerLink]="['/product', product.id]">
               <img
-                [src]="product.image"
+                [src]="product.image | cdnImg: 600"
                 [alt]="product.name"
                 width="800"
                 height="800"

@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { CloudinaryImagePipe } from '../../../cloudinary-image.pipe';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SupplementBundle } from '../../../bundle.service';
@@ -18,7 +19,7 @@ import { formatScoopSize } from '../../../supplement-catalog';
  */
 @Component({
   selector: 'app-bundle-card',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, CloudinaryImagePipe],
   templateUrl: './bundle-card.html',
   styleUrl: './bundle-card.css',
   host: {
