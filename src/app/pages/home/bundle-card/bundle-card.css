@@ -12,6 +12,9 @@
   --bundle-w: 420px;
   --bundle-card-h: 396px;
 
+  /* Contains the absolutely positioned .sr-only text. Without it, off-screen cards
+     escape the carousel's clipping and widen the whole page on phones. */
+  position: relative;
   flex: 0 0 var(--bundle-w);
   width: var(--bundle-w);
   max-width: var(--bundle-w);

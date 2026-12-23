@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   HostListener,
@@ -8,8 +9,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, NavigationStart, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map, take } from 'rxjs';
 import { ThemeService } from '../../theme.service/theme.service';
 import { StoreService } from '../../store.service';
@@ -107,6 +108,20 @@ export class Header {
         this.searchOpen.set(true);
       }
     });
+
+    // Lock page scrolling while the mobile menu is open.
+    effect(() => {
+      document.documentElement.classList.toggle('menu-open', this.menuOpen());
+    });
+    inject(DestroyRef).onDestroy(() => document.documentElement.classList.remove('menu-open'));
+
+    // Covers navigation that doesn't go through a menu link, e.g. the browser Back button.
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationStart),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.closeMenu());
   }
 
   categoryTargetRoute(): string[] {

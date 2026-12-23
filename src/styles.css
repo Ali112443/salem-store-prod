@@ -231,6 +231,11 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Set by the header while the mobile menu is open. */
+html.menu-open {
+  overflow: hidden;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
