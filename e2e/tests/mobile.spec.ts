@@ -3,7 +3,7 @@ import { test, expect, settle, addVariantProductToCart, PRODUCT_WITH_VARIANTS } 
 // Runs only in the "mobile-chrome" project (Pixel 7 viewport, touch, mobile UA).
 
 async function expectNoHorizontalScroll(page: import('@playwright/test').Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, 'page must not scroll horizontally on mobile').toBeLessThanOrEqual(1);
 }
 
